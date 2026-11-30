@@ -1,0 +1,169 @@
+﻿@using MoldeMVC_Core.Servicios
+@{
+    ViewData["Title"] = "Buscar vuelos";
+    var aeropuertos = (List<Aeropuerto>)ViewBag.Aeropuertos;
+    var destinos = (List<Destino>)ViewBag.Destinos;
+    var panel = (List<Destino>)ViewBag.Panel;
+    string origen = (string)ViewBag.Origen;
+    string destino = (string)ViewBag.Destino;
+    string fecha = (string)ViewBag.Fecha;
+    int pasajeros = (int)ViewBag.Pasajeros;
+}
+
+<h1 class="h3 mb-3">Buscar vuelos</h1>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <p class="text-muted">Los campos marcados con * son obligatorios.</p>
+                <div id="aviso" class="alert alert-warning d-none" role="alert">Complete los campos marcados con *.</div>
+
+                <form id="formBusqueda" method="get" action="/Vuelos/Resultados" novalidate>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label for="origen" class="form-label">Origen *</label>
+                            <select id="origen" name="origen" class="form-select" aria-required="true">
+                                @foreach (var a in aeropuertos)
+                                {
+                                    <option value="@a.codigoIATA" selected="@(a.codigoIATA == origen)">@a.localidad (@a.codigoIATA)</option>
+                                }
+                            </select>
+                            <span class="err text-danger small" role="alert"></span>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="destino" class="form-label">Destino *</label>
+                            <select id="destino" name="destino" class="form-select" aria-required="true">
+                                @if (destinos.Count == 0)
+                                {
+                                    <option value="">No hay destinos disponibles desde este origen</option>
+                                }
+                                else
+                                {
+                                    <option value="">Seleccionar destino</option>
+                                    @foreach (var d in destinos)
+                                    {
+                                        <option value="@d.Codigo" selected="@(d.Codigo == destino)">@d.Texto</option>
+                                    }
+                                }
+                            </select>
+                            <span class="err text-danger small" role="alert"></span>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="fecha" class="form-label">Fecha *</label>
+                            <input id="fecha" name="fecha" type="date" class="form-control" value="@fecha"
+                                   min="@DateTime.Today.ToString("yyyy-MM-dd")" aria-required="true" />
+                            <span class="err text-danger small" role="alert"></span>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="pasajeros" class="form-label">Pasajeros *</label>
+                            <input id="pasajeros" name="pasajeros" type="number" class="form-control" value="@pasajeros"
+                                   min="1" max="7" aria-required="true" />
+                            <div class="form-text">De 1 a 7 (capacidad del Embraer Phenom 300E).</div>
+                            <span class="err text-danger small" role="alert"></span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" id="btnBuscar" class="btn btn-primary px-4">Buscar</button>
+                        <button type="button" id="btnLimpiar" class="btn btn-outline-secondary">Limpiar filtros</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="card shadow-sm border-0 card-ruta">
+            <div class="card-body">
+                <h2 class="h5 fw-bold">Días de operación</h2>
+                @if (panel.Count == 0)
+                {
+                    <p class="text-muted mb-0">Sin información de rutas.</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th scope="col">Ruta</th><th scope="col">Días</th></tr></thead>
+                        <tbody>
+                            @foreach (var d in panel)
+                            {
+                                <tr>
+                                    <td>Quito – @d.Ciudad @(d.Escala != null ? "(escala " + d.Escala + ")" : "")</td>
+                                    <td>@d.DiasTexto</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            var hoy = "@DateTime.Today.ToString("yyyy-MM-dd")";
+
+            function falla(sel, msg) {
+                $(sel).addClass("is-invalid").siblings(".err").text(msg);
+                ok = false;
+            }
+
+            var ok = true;
+            function validar() {
+                ok = true;
+                $(".err").text("");
+                $(".is-invalid").removeClass("is-invalid");
+
+                if (!$("#origen").val()) falla("#origen", "Seleccione el origen.");
+                if (!$("#destino").val()) falla("#destino", "Seleccione el destino.");
+                else if ($("#destino").val() === $("#origen").val()) falla("#destino", "El destino debe ser distinto del origen.");
+
+                var f = $("#fecha").val();
+                if (!f) falla("#fecha", "Seleccione la fecha.");
+                else if (f < hoy) falla("#fecha", "La fecha no puede ser anterior a hoy.");
+
+                var p = parseInt($("#pasajeros").val(), 10);
+                if (isNaN(p) || p < 1 || p > 7) falla("#pasajeros", "Ingrese de 1 a 7 pasajeros.");
+
+                $("#aviso").toggleClass("d-none", ok);
+                return ok;
+            }
+
+            // El destino se filtra por las rutas activas desde el origen (JSON de Home/Destinos)
+            function cargarDestinos(seleccionado) {
+                $.getJSON("@Url.Action("Destinos", "Home")", { origen: $("#origen").val() }, function (lista) {
+                    var destino = $("#destino").empty();
+                    if (lista.length === 0) {
+                        destino.append($("<option>").val("").text("No hay destinos disponibles desde este origen"));
+                        $("#btnBuscar").prop("disabled", true);
+                    } else {
+                        destino.append($("<option>").val("").text("Seleccionar destino"));
+                        $.each(lista, function (i, d) { destino.append($("<option>").val(d.codigo).text(d.texto)); });
+                        $("#btnBuscar").prop("disabled", false);
+                        if (seleccionado) destino.val(seleccionado);
+                    }
+                });
+            }
+            $("#origen").on("change", function () { cargarDestinos(null); });
+
+            $("#formBusqueda").on("submit", function (e) {
+                if (!validar()) { e.preventDefault(); return; }
+                $("#btnBuscar").prop("disabled", true).text("Buscando vuelos…");   // estado de carga
+            });
+
+            // Limpiar filtros sin recargar la página
+            $("#btnLimpiar").on("click", function () {
+                $("#origen").val("UIO");
+                cargarDestinos(null);
+                $("#fecha").val("");
+                $("#pasajeros").val(1);
+                $(".err").text("");
+                $(".is-invalid").removeClass("is-invalid");
+                $("#aviso").addClass("d-none");
+            });
+        });
+    </script>
+}

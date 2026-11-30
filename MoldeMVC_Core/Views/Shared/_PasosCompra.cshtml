@@ -1,0 +1,17 @@
+﻿@model int
+@* Indicador de pasos del flujo de compra: 1 Asientos · 2 Pasajeros · 3 Reserva · 4 Pago *@
+@{
+    var pasos = new[] { "Asientos", "Pasajeros", "Reserva", "Pago" };
+}
+<nav aria-label="Pasos de la compra" class="mb-3">
+    <ol class="list-inline mb-0">
+        @for (int i = 0; i < pasos.Length; i++)
+        {
+            int numero = i + 1;
+            bool actual = numero == Model;
+            <li class="list-inline-item me-3 @(actual ? "fw-bold" : numero < Model ? "text-success" : "text-muted")" aria-current="@(actual ? "step" : null)">
+                <span class="badge rounded-pill @(actual ? "bg-primary" : numero < Model ? "bg-success" : "bg-secondary")">@numero</span> @pasos[i]
+            </li>
+        }
+    </ol>
+</nav>

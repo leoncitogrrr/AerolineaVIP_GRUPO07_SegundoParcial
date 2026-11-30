@@ -1,0 +1,144 @@
+﻿@model Vuelo
+@{
+    ViewData["Title"] = "Selección de asiento";
+    int pasajeros = (int)ViewBag.Pasajeros;
+    int disponibles = (int)ViewBag.Disponibles;
+    var preseleccion = (List<int>)ViewBag.Preseleccion;
+    string urlRegresar = "/Vuelos/Disponibilidad/" + Model._id + "?pasajeros=" + pasajeros;
+}
+
+<h1 class="h3 mb-3">Selección de asiento</h1>
+
+<partial name="_PasosCompra" model="1" />
+<partial name="_BarraVuelo" model="Model" />
+
+<div class="alert alert-info" role="status">
+    Su selección es temporal: la reserva se registra al confirmar en el paso 3.
+</div>
+
+<div id="faltante" class="alert alert-warning d-none" role="alert"></div>
+<div id="anuncio" class="visually-hidden" aria-live="polite"></div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-8">
+        <partial name="_MapaAsientos" model="((Aeronave)ViewBag.Aeronave).asientos" />
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="card shadow-sm border-0 card-ruta">
+            <div class="card-body">
+                <h2 class="h5 fw-bold">Resumen de la selección</h2>
+                <p class="small text-muted mb-2">Elija el pasajero y luego haga clic en un asiento verde. Disponibles: <strong>@disponibles</strong>.</p>
+
+                <ul class="list-group mb-3" id="listaPasajeros">
+                    @for (int i = 0; i < pasajeros; i++)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <button type="button" class="btn btn-link p-0 text-start sel-pasajero" data-indice="@i">
+                                Pasajero @(i + 1) <span class="marca-activo"></span>
+                            </button>
+                            <span>
+                                <strong class="asiento-asignado" data-indice="@i">—</strong>
+                                <button type="button" class="btn btn-sm btn-outline-secondary ms-2 quitar" data-indice="@i">Quitar selección</button>
+                            </span>
+                        </li>
+                    }
+                </ul>
+
+                <form id="formSeleccion" asp-controller="Reservas" asp-action="SeleccionAsiento" asp-route-id="@Model._id" method="post">
+                    <input type="hidden" name="pasajeros" value="@pasajeros" />
+                    <div id="ocultos"></div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" id="btnContinuar" class="btn btn-primary" disabled>Continuar</button>
+                        <a class="btn btn-outline-secondary" href="@urlRegresar">Regresar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            var total = @pasajeros;
+            var asignado = @Json.Serialize(preseleccion);     // número de asiento por pasajero (0 = sin asiento)
+            var activo = 0;
+            var codigos = {};
+            $(".asiento").each(function () { codigos[$(this).data("numero")] = $(this).data("codigo"); });
+
+            function anunciar(texto) { $("#anuncio").text(texto); }
+
+            function pintar() {
+                // Asientos: borde negro + ✓ en la selección actual
+                $(".asiento").each(function () {
+                    var n = parseInt($(this).data("numero"), 10);
+                    var sel = asignado.indexOf(n) >= 0;
+                    $(this).toggleClass("seleccionado", sel).attr("aria-pressed", sel ? "true" : "false");
+                });
+
+                // Lista de pasajeros
+                for (var i = 0; i < total; i++) {
+                    $(".asiento-asignado[data-indice=" + i + "]").text(asignado[i] ? codigos[asignado[i]] : "—");
+                    $(".sel-pasajero[data-indice=" + i + "] .marca-activo").text(i === activo ? "▶ (activo)" : "");
+                }
+
+                // Campos ocultos: un asiento por pasajero, en orden
+                $("#ocultos").empty();
+                $.each(asignado, function (i, n) {
+                    if (n) $("<input type='hidden' name='asientos'>").val(n).appendTo("#ocultos");
+                });
+
+                // Continuar se habilita cuando todos tienen asiento
+                var faltante = asignado.findIndex(function (n) { return !n; });
+                $("#btnContinuar").prop("disabled", faltante >= 0);
+                if (faltante >= 0 && asignado.some(function (n) { return n; })) {
+                    $("#faltante").text("Falta asignar asiento al Pasajero " + (faltante + 1) + ".").removeClass("d-none");
+                } else {
+                    $("#faltante").addClass("d-none");
+                }
+            }
+
+            // Clic en un asiento verde (los rojos y morados están deshabilitados)
+            $(".asiento").on("click", function () {
+                if ($(this).is(":disabled")) return;
+                var n = parseInt($(this).data("numero"), 10);
+                var codigo = $(this).data("codigo");
+                var duenio = asignado.indexOf(n);
+
+                if (duenio >= 0 && duenio !== activo) {
+                    $("#faltante").text("El asiento " + codigo + " ya está asignado al Pasajero " + (duenio + 1) + ".").removeClass("d-none");
+                    return;
+                }
+                if (duenio === activo) {            // segundo clic: libera el asiento
+                    asignado[activo] = 0;
+                    anunciar("Asiento " + codigo + " liberado");
+                } else {
+                    asignado[activo] = n;
+                    anunciar("Asiento " + codigo + " seleccionado para Pasajero " + (activo + 1));
+                    var siguiente = asignado.findIndex(function (x) { return !x; });
+                    if (siguiente >= 0) activo = siguiente;
+                }
+                pintar();
+            });
+
+            $(".sel-pasajero").on("click", function () { activo = parseInt($(this).data("indice"), 10); pintar(); });
+            $(".quitar").on("click", function () {
+                var i = parseInt($(this).data("indice"), 10);
+                asignado[i] = 0; activo = i;
+                anunciar("Selección del Pasajero " + (i + 1) + " liberada");
+                pintar();
+            });
+
+            // Estado de carga al continuar
+            $("#formSeleccion").on("submit", function () {
+                $("#btnContinuar").prop("disabled", true).text("Comprobando disponibilidad…");
+            });
+
+            // Primer pasajero sin asiento como activo
+            var primero = asignado.findIndex(function (x) { return !x; });
+            activo = primero >= 0 ? primero : 0;
+            pintar();
+        });
+    </script>
+}

@@ -1,0 +1,58 @@
+@using Microsoft.AspNetCore.Identity
+@{
+    ViewData["Title"] = "Permisos por rol";
+    var roles = (List<IdentityRole>)ViewBag.Roles;
+    var rol = (IdentityRole?)ViewBag.Rol;
+    var marcados = (HashSet<string>)ViewBag.Marcados;
+    var modulos = (string[])ViewBag.Modulos;
+    var acciones = (string[])ViewBag.Acciones;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Permisos por rol</h1>
+    <a class="btn btn-outline-secondary" asp-controller="Roles" asp-action="Index">Volver a roles</a>
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-12 col-md-4">
+        <select name="rolId" class="form-select" onchange="this.form.submit()">
+            @foreach (var r in roles)
+            {
+                <option value="@r.Id" selected="@(rol != null && r.Id == rol.Id)">@r.Name</option>
+            }
+        </select>
+    </div>
+</form>
+
+@if (rol == null)
+{
+    <p class="text-muted">No hay roles para configurar.</p>
+}
+else
+{
+    <p class="text-muted">El Superusuario siempre tiene todos los permisos. Además del permiso, el rol debe ser el que el sistema exige para ese módulo.</p>
+    <form asp-action="Guardar" method="post">
+        <input type="hidden" name="rolId" value="@rol.Id" />
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle text-center">
+                <thead>
+                    <tr><th class="text-start">Módulo</th>@foreach (var a in acciones) { <th>@a</th> }</tr>
+                </thead>
+                <tbody>
+                @foreach (var m in modulos)
+                {
+                    <tr>
+                        <td class="text-start">@m</td>
+                        @foreach (var a in acciones)
+                        {
+                            var valor = m + "." + a;
+                            <td><input class="form-check-input" type="checkbox" name="marcados" value="@valor" checked="@marcados.Contains(valor)" /></td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <button class="btn btn-primary">Guardar permisos</button>
+    </form>
+}

@@ -1,0 +1,144 @@
+@using MoldeMVC_Core.Servicios
+@model List<Reserva>
+@{
+    ViewData["Title"] = "Gestión";
+    string tab = (string)ViewBag.Tab;
+    bool gestor = (bool)ViewBag.Gestor;
+    string estado = (string)ViewBag.Estado;
+    string Clase(string e) => e switch { "CONFIRMADA" => "bg-success", "PENDIENTE" => "bg-warning text-dark", "CANCELADA" => "bg-secondary", _ => "bg-danger" };
+}
+
+<h1 class="h3 mb-3">Gestión de usuarios, pasajeros y reservas</h1>
+
+<ul class="nav nav-tabs mb-3">
+    @if (gestor)
+    {
+        <li class="nav-item"><a class="nav-link @(tab == "usuarios" ? "active" : "")" href="/Admin/Gestion?tab=usuarios">Usuarios</a></li>
+        <li class="nav-item"><a class="nav-link @(tab == "pasajeros" ? "active" : "")" href="/Admin/Gestion?tab=pasajeros">Pasajeros</a></li>
+    }
+    <li class="nav-item"><a class="nav-link @(tab == "reservas" ? "active" : "")" href="/Admin/Gestion?tab=reservas">Reservas</a></li>
+</ul>
+
+<form method="get" action="/Admin/Gestion" class="row g-2 mb-3">
+    <input type="hidden" name="tab" value="@tab" />
+    <div class="col-12 col-md-5">
+        <label for="buscar" class="form-label">Buscar</label>
+        <input id="buscar" name="buscar" class="form-control" value="@ViewBag.Buscar" placeholder="@(tab == "usuarios" ? "usuario o correo" : tab == "pasajeros" ? "documento o nombre" : "código de reserva")" />
+    </div>
+    @if (tab == "usuarios")
+    {
+        <div class="col-12 col-md-3">
+            <label for="estado" class="form-label">Rol</label>
+            <select id="estado" name="estado" class="form-select">
+                <option value="">Todos</option>
+                @foreach (var r in RolesSistema.Todos) { <option value="@r" selected="@(r == estado)">@r</option> }
+            </select>
+        </div>
+    }
+    else if (tab == "reservas")
+    {
+        <div class="col-12 col-md-3">
+            <label for="estado" class="form-label">Estado</label>
+            <select id="estado" name="estado" class="form-select">
+                <option value="">Todos</option>
+                @foreach (var e in new[] { "PENDIENTE", "CONFIRMADA", "CANCELADA", "EXPIRADA" }) { <option value="@e" selected="@(e == estado)">@e</option> }
+            </select>
+        </div>
+    }
+    <div class="col-auto align-self-end d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Consultar</button>
+        @if (tab == "usuarios") { <a class="btn btn-outline-primary" href="/Roles/Create">Crear</a> }
+        @if (tab == "pasajeros") { <a class="btn btn-outline-primary" href="/Pasajeros/Create">Crear</a> }
+    </div>
+</form>
+
+@if (tab == "usuarios")
+{
+    var usuarios = (List<Microsoft.AspNetCore.Identity.IdentityUser>)ViewBag.Usuarios;
+    var roles = (Dictionary<string, IList<string>>)ViewBag.RolesUsuario;
+    if (usuarios.Count == 0) { <div class="alert alert-info">No se encontraron registros.</div> }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody>
+                    @foreach (var u in usuarios)
+                    {
+                        <tr>
+                            <td>@u.UserName</td><td>@u.Email</td>
+                            <td>@foreach (var r in roles[u.Id]) { <span class="badge bg-dark me-1">@r</span> }</td>
+                            <td>@(u.LockoutEnd != null && u.LockoutEnd > DateTimeOffset.UtcNow ? "Bloqueado" : "Activo")</td>
+                            <td class="text-nowrap">
+                                <a class="btn btn-sm btn-outline-secondary" href="/Admin/Historial?usuarioId=@u.Id">Revisar historial</a>
+                                <a class="btn btn-sm btn-outline-primary" href="/Roles?buscar=@u.UserName">Asignar rol</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+else if (tab == "pasajeros")
+{
+    var pasajeros = (List<Pasajero>)ViewBag.Pasajeros;
+    if (pasajeros.Count == 0) { <div class="alert alert-info">No se encontraron registros.</div> }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Documento</th><th>Pasajero</th><th>Correo</th><th>Teléfono</th><th>Acciones</th></tr></thead>
+                <tbody>
+                    @foreach (var p in pasajeros)
+                    {
+                        <tr>
+                            <td>@p.tipoDocumento?.codigo @p.numeroDocumento</td><td>@p.apellidos @p.nombres</td><td>@p.correo</td><td>@p.telefono</td>
+                            <td class="text-nowrap">
+                                <a class="btn btn-sm btn-outline-secondary" href="/Pasajeros/Details/@p._id">Detalles</a>
+                                <a class="btn btn-sm btn-outline-primary" href="/Pasajeros/Edit/@p._id">Editar</a>
+                                <a class="btn btn-sm btn-outline-danger" href="/Pasajeros/Delete/@p._id">Eliminar</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+else
+{
+    var asignaciones = (Dictionary<string, List<Asignacion>>)ViewBag.Asignaciones;
+    var compras = (Dictionary<string, Compra>)ViewBag.Compras;
+    var nombres = (Dictionary<string, string>)ViewBag.NombresUsuario;
+    if (Model.Count == 0) { <div class="alert alert-info">No se encontraron registros.</div> }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Reserva</th><th>Cliente</th><th>Pasajeros</th><th class="text-end">Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        var compra = compras.GetValueOrDefault(r._id);
+                        <tr>
+                            <td><strong>@r.codigoReserva</strong><div class="small text-muted">@r.fechaCreacion.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div></td>
+                            <td>@nombres.GetValueOrDefault(r.usuarioId)</td>
+                            <td>@(asignaciones.GetValueOrDefault(r._id)?.Count ?? 0)</td>
+                            <td class="text-end">@(compra == null ? "—" : PoliticasAerolinea.Dinero(compra.importe))</td>
+                            <td><span class="badge @Clase(r.estado)">@r.estado</span></td>
+                            <td class="text-nowrap">
+                                <a class="btn btn-sm btn-outline-secondary" href="/Admin/Historial?reservaId=@r._id">Detalle</a>
+                                @if (User.IsInRole(RolesSistema.Counter))
+                                {
+                                    <a class="btn btn-sm btn-outline-primary" href="/Reservas/Gestionar/@r._id">Gestionar</a>
+                                    @if (r.estado == "PENDIENTE") { <a class="btn btn-sm btn-primary" href="/Compras/Pagar/@r._id">Cobrar</a> }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}

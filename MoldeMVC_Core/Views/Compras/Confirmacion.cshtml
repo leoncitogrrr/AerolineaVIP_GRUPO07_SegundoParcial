@@ -1,0 +1,72 @@
+@using MoldeMVC_Core.Servicios
+@model Reserva
+@{
+    ViewData["Title"] = "Reserva confirmada";
+    var asignaciones = (Dictionary<string, List<Asignacion>>)ViewBag.Asignaciones;
+    var compras = (Dictionary<string, Compra>)ViewBag.Compras;
+    var pasajeros = (Dictionary<string, Pasajero>)ViewBag.PasajerosDic;
+    var aeronaves = (Dictionary<string, Aeronave>)ViewBag.Aeronaves;
+    var vuelos = (Dictionary<string, Vuelo>)ViewBag.VuelosDic;
+    var asig = asignaciones.GetValueOrDefault(Model._id) ?? new List<Asignacion>();
+    var compra = compras[Model._id];
+    var pago = (Pago?)ViewBag.Pago;
+    var comprobantes = (List<Comprobante>)ViewBag.Comprobantes;
+    string CodigoAsiento(Asignacion a)
+    {
+        var v = vuelos[a.vueloId];
+        var nave = v.aeronaveId != null && aeronaves.ContainsKey(v.aeronaveId) ? aeronaves[v.aeronaveId] : null;
+        return nave?.asientos.FirstOrDefault(s => s.numeroAsiento == a.numeroAsiento)?.codigo ?? a.numeroAsiento.ToString();
+    }
+}
+
+<div class="text-center my-4">
+    <div class="display-6 text-success">✔ Reserva confirmada</div>
+    <p class="lead mb-0">Código de reserva <strong>@Model.codigoReserva</strong></p>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-8">
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white fw-bold">Pasajeros y asientos</div>
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead><tr><th>Pasajero</th><th>Vuelo</th><th>Asiento</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in asig)
+                        {
+                            var p = pasajeros[a.pasajeroId];
+                            <tr>
+                                <td>@p.nombres @p.apellidos</td>
+                                <td class="small"><partial name="_FilaVuelo" model="a" /></td>
+                                <td><span class="badge bg-primary">@CodigoAsiento(a)</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-4">
+        <div class="card shadow-sm border-0 card-ruta mb-3">
+            <div class="card-body">
+                <h2 class="h5 fw-bold">Pago simulado</h2>
+                <dl class="row mb-0">
+                    <dt class="col-5">Total</dt><dd class="col-7 text-end">@PoliticasAerolinea.Dinero(compra.importe)</dd>
+                    @if (pago != null)
+                    {
+                        <dt class="col-5">Tarjeta</dt><dd class="col-7 text-end">@pago.marcaTarjeta ···· @pago.ultimosCuatroDigitos</dd>
+                        <dt class="col-5">Operación</dt><dd class="col-7 text-end small">@pago.codigoOperacion</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+        <div class="d-grid gap-2">
+            @foreach (var c in comprobantes)
+            {
+                <a class="btn btn-outline-primary" href="/Comprobantes/Pdf/@c.idSql">Descargar @c.numero (PDF)</a>
+            }
+            <a class="btn btn-outline-secondary" href="/CheckIn?reservaId=@Model._id">Ir al check-in</a>
+            <a class="btn btn-outline-secondary" href="/Reservas/MisReservas">Mis reservas</a>
+        </div>
+    </div>
+</div>

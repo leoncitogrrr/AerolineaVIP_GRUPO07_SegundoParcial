@@ -1,0 +1,93 @@
+﻿@using System.Globalization
+@model Vuelo
+@{
+    var rutas = (Dictionary<string, Ruta>)ViewBag.Rutas;
+    var aeropuertos = (Dictionary<string, Aeropuerto>)ViewBag.AeropuertosDic;
+    var aeronaves = (Dictionary<string, Aeronave>)ViewBag.Aeronaves;
+    var ocupadosPorVuelo = (Dictionary<string, int>)ViewBag.Ocupados;
+    int pasajeros = (int)ViewBag.Pasajeros;
+
+    var ruta = rutas[Model.rutaId];
+    var origen = aeropuertos[ruta.aeropuertoOrigenId];
+    var destino = aeropuertos[ruta.aeropuertoDestinoId];
+    var frec = ruta.frecuencias.First(f => f.idSql == Model.frecuenciaId);
+
+    Aeronave? aeronave = Model.aeronaveId != null && aeronaves.ContainsKey(Model.aeronaveId) ? aeronaves[Model.aeronaveId] : null;
+    int capacidad = aeronave?.modelo.capacidadAsientos ?? 0;
+    int disponibles = Math.Max(capacidad - ocupadosPorVuelo.GetValueOrDefault(Model._id, 0), 0);
+
+    bool cancelado = Model.estado == "CANCELADO";
+    bool vendible = !cancelado && aeronave != null;          // RNP-01: sin aeronave no se vende
+    bool alcanza = vendible && disponibles >= pasajeros;
+
+    string Hora(string h) => h.Length >= 5 ? h.Substring(0, 5) : h;
+    string urlDisponibilidad = "/Vuelos/Disponibilidad/" + Model._id + "?pasajeros=" + pasajeros;
+    string idDetalle = "det" + Model.idSql;
+}
+
+<div class="card h-100 shadow-sm">
+    <div class="card-body">
+        <div class="d-flex justify-content-between">
+            <span class="fw-bold">@Model.Codigo</span>
+            <span class="badge @(Model.estado == "CONFIRMADO" ? "bg-success" : cancelado ? "bg-danger" : "bg-secondary")">@Model.estado</span>
+        </div>
+        <div class="fs-5 my-2">
+            @Hora(frec.horaSalida) <small class="text-muted">@origen.codigoIATA</small>
+            →
+            @Hora(frec.horaLlegada) <small class="text-muted">@destino.codigoIATA</small>
+        </div>
+        <p class="small mb-1">@origen.localidad → @destino.localidad · @Model.fecha.ToString("dddd dd/MM/yyyy", CultureInfo.GetCultureInfo("es-EC"))</p>
+        <p class="small mb-1">Tarifa por pasajero: <strong>@ruta.tarifaReferencial.ToString("N2", CultureInfo.InvariantCulture) USD</strong> <span class="text-muted">+ IVA</span></p>
+
+        @if (cancelado)
+        {
+            <p class="small text-danger mb-0" role="status">Vuelo cancelado (solo informativo).</p>
+        }
+        else if (aeronave == null)
+        {
+            <p class="small text-warning mb-0" role="status">Aeronave pendiente de asignación: no disponible para la venta.</p>
+        }
+        else if (disponibles == 0)
+        {
+            <p class="small text-danger mb-0" role="status">Vuelo sin asientos disponibles.</p>
+        }
+        else
+        {
+            <p class="small mb-0">
+                Asientos disponibles: <strong>@disponibles</strong> de @capacidad
+                @if (disponibles <= 2)
+                {
+                    <span class="badge bg-warning text-dark ms-1">Quedan @disponibles asiento(s) disponible(s).</span>
+                }
+            </p>
+        }
+
+        <p class="mt-2 mb-0"><a class="small" data-bs-toggle="collapse" href="#@idDetalle" role="button" aria-expanded="false" aria-controls="@idDetalle">Ver detalles</a></p>
+        <div class="collapse small mt-2" id="@idDetalle">
+            <div>Aeronave: @(aeronave == null ? "Sin asignar" : aeronave.matricula + " · " + aeronave.modelo.fabricante + " " + aeronave.modelo.nombre)</div>
+            <div>Capacidad: @(aeronave == null ? "—" : capacidad + " asientos")</div>
+            <div>Origen: @origen.nombre (@origen.localidad)</div>
+            <div>Destino: @destino.nombre (@destino.localidad)</div>
+        </div>
+    </div>
+    <div class="card-footer bg-white d-flex gap-2">
+        @if (alcanza)
+        {
+            <a class="btn btn-outline-primary btn-sm flex-fill" href="@urlDisponibilidad">Consultar disponibilidad</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a class="btn btn-primary btn-sm flex-fill" href="@urlDisponibilidad">Seleccionar vuelo</a>
+            }
+            else
+            {
+                <a class="btn btn-primary btn-sm flex-fill" href="@Url.Page("/Account/Login", new { area = "Identity", returnUrl = urlDisponibilidad })">Seleccionar vuelo</a>
+            }
+        }
+        else
+        {
+            <button type="button" class="btn btn-secondary btn-sm w-100" disabled>
+                @(cancelado ? "Vuelo cancelado" : aeronave == null ? "No disponible" : "Sin asientos suficientes")
+            </button>
+        }
+    </div>
+</div>

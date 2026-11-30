@@ -1,0 +1,49 @@
+@model Itinerario
+@{
+    ViewData["Title"] = "Crear itinerario";
+}
+
+<h1 class="h3 mb-3">Crear itinerario</h1>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <form asp-action="Create" method="post" novalidate>
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label asp-for="referencia" class="form-label"></label>
+                        <input asp-for="referencia" type="text" class="form-control" />
+                        <span asp-validation-for="referencia" class="text-danger small" role="alert"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="nombre" class="form-label"></label>
+                        <input asp-for="nombre" type="text" class="form-control" />
+                        <span asp-validation-for="nombre" class="text-danger small" role="alert"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="estado" class="form-label"></label>
+                        <select asp-for="estado" class="form-select">
+                            <option value="ACTIVO">Activo</option>
+                            <option value="INACTIVO">Inactivo</option>
+                        </select>
+                        <span asp-validation-for="estado" class="text-danger small" role="alert"></span>
+                    </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary" id="btnGuardar">Guardar</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            $("form").on("submit", function () {
+                if ($(this).valid()) $("#btnGuardar").prop("disabled", true).text("Guardando…");
+            });
+        });
+    </script>
+}

@@ -1,0 +1,42 @@
+@model Asignacion
+@{
+    ViewData["Title"] = "Pase de abordar";
+    var vuelos = (Dictionary<string, Vuelo>)ViewBag.VuelosDic;
+    var rutas = (Dictionary<string, Ruta>)ViewBag.Rutas;
+    var aeropuertos = (Dictionary<string, Aeropuerto>)ViewBag.AeropuertosDic;
+    var aeronaves = (Dictionary<string, Aeronave>)ViewBag.Aeronaves;
+    var pasajeros = (Dictionary<string, Pasajero>)ViewBag.PasajerosDic;
+    var v = vuelos[Model.vueloId];
+    var r = rutas[v.rutaId];
+    var f = r.frecuencias.First(x => x.idSql == v.frecuenciaId);
+    var o = aeropuertos[r.aeropuertoOrigenId];
+    var d = aeropuertos[r.aeropuertoDestinoId];
+    var p = pasajeros[Model.pasajeroId];
+    var nave = v.aeronaveId != null && aeronaves.ContainsKey(v.aeronaveId) ? aeronaves[v.aeronaveId] : null;
+    var asiento = nave?.asientos.FirstOrDefault(s => s.numeroAsiento == Model.numeroAsiento)?.codigo ?? Model.numeroAsiento.ToString();
+}
+
+<div class="card shadow border-0 mx-auto" style="max-width: 640px;">
+    <div class="card-header bg-dark text-white d-flex justify-content-between">
+        <strong>AEROLÍNEA VIP · Pase de abordar</strong><span>@v.Codigo</span>
+    </div>
+    <div class="card-body">
+        <h2 class="h4">@p.nombres @p.apellidos</h2>
+        <div class="row text-center my-3">
+            <div class="col"><div class="display-6">@o.codigoIATA</div><div class="small text-muted">@o.localidad</div></div>
+            <div class="col-2 align-self-center">✈</div>
+            <div class="col"><div class="display-6">@d.codigoIATA</div><div class="small text-muted">@d.localidad</div></div>
+        </div>
+        <dl class="row mb-0">
+            <dt class="col-4">Fecha</dt><dd class="col-8">@v.fecha.ToString("dd/MM/yyyy")</dd>
+            <dt class="col-4">Salida / llegada</dt><dd class="col-8">@f.horaSalida.Substring(0, 5) – @f.horaLlegada.Substring(0, 5)</dd>
+            <dt class="col-4">Asiento</dt><dd class="col-8"><span class="badge bg-primary fs-6">@asiento</span></dd>
+            <dt class="col-4">Documento</dt><dd class="col-8">@p.tipoDocumento?.codigo @p.numeroDocumento</dd>
+        </dl>
+    </div>
+    <div class="card-footer small text-muted">Documento académico de una operación simulada.</div>
+</div>
+<div class="text-center mt-3 d-print-none">
+    <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir</button>
+    <a class="btn btn-outline-secondary" href="/CheckIn">Volver</a>
+</div>

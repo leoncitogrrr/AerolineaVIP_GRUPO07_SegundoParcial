@@ -1,0 +1,113 @@
+@using MoldeMVC_Core.Servicios
+@model Reserva
+@{
+    ViewData["Title"] = "Gestionar reserva";
+    var asignaciones = (Dictionary<string, List<Asignacion>>)ViewBag.Asignaciones;
+    var compras = (Dictionary<string, Compra>)ViewBag.Compras;
+    var pasajeros = (Dictionary<string, Pasajero>)ViewBag.PasajerosDic;
+    var aeronaves = (Dictionary<string, Aeronave>)ViewBag.Aeronaves;
+    var vuelos = (Dictionary<string, Vuelo>)ViewBag.VuelosDic;
+    var asig = asignaciones.GetValueOrDefault(Model._id) ?? new List<Asignacion>();
+    var compra = compras.GetValueOrDefault(Model._id);
+    int porcentaje = (int)ViewBag.PorcentajeReembolso;
+    bool puedeCancelar = Model.estado == "PENDIENTE" || (Model.estado == "CONFIRMADA" && porcentaje > 0);
+    string CodigoAsiento(Asignacion a)
+    {
+        var v = vuelos[a.vueloId];
+        var nave = v.aeronaveId != null && aeronaves.ContainsKey(v.aeronaveId) ? aeronaves[v.aeronaveId] : null;
+        return nave?.asientos.FirstOrDefault(s => s.numeroAsiento == a.numeroAsiento)?.codigo ?? a.numeroAsiento.ToString();
+    }
+}
+
+<h1 class="h3 mb-3">Reserva @Model.codigoReserva <span class="badge bg-secondary fs-6">@Model.estado</span></h1>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-8">
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white fw-bold">Pasajeros y asientos</div>
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead><tr><th>Pasajero</th><th>Vuelo</th><th>Asiento</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in asig)
+                        {
+                            var p = pasajeros[a.pasajeroId];
+                            <tr>
+                                <td>@p.nombres @p.apellidos<div class="small text-muted">@p.tipoDocumento?.codigo @p.numeroDocumento</div></td>
+                                <td class="small"><partial name="_FilaVuelo" model="a" /></td>
+                                <td><span class="badge bg-primary">@CodigoAsiento(a)</span></td>
+                                <td>@a.estado</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="card shadow-sm border-0 card-ruta mb-3">
+            <div class="card-body">
+                <h2 class="h5 fw-bold">Pago</h2>
+                <dl class="row mb-0">
+                    <dt class="col-6">Total</dt><dd class="col-6 text-end">@(compra == null ? "—" : PoliticasAerolinea.Dinero(compra.importe))</dd>
+                    <dt class="col-6">Compra</dt><dd class="col-6 text-end">@(compra?.estado ?? "—")</dd>
+                    @if (Model.estado == "PENDIENTE" && Model.fechaExpiracion != null)
+                    {
+                        <dt class="col-6">Vence</dt><dd class="col-6 text-end">@Model.fechaExpiracion.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <div class="d-grid gap-2">
+            @if (Model.estado == "PENDIENTE")
+            {
+                <a class="btn btn-primary" href="/Compras/Pagar/@Model._id">Pagar ahora</a>
+            }
+            @if (Model.estado == "CONFIRMADA")
+            {
+                <a class="btn btn-outline-primary" href="/CheckIn?reservaId=@Model._id">Hacer check-in</a>
+                <a class="btn btn-outline-primary" href="/Comprobantes">Ver comprobantes</a>
+            }
+            @if (puedeCancelar)
+            {
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalCancelar">Cancelar reserva</button>
+            }
+            else if (Model.estado == "CONFIRMADA")
+            {
+                <div class="alert alert-warning small mb-0">Faltan menos de 24 horas para la salida: ya no se permite cancelar ni hay reembolso.</div>
+            }
+            <a class="btn btn-outline-secondary" href="/Reservas/MisReservas">Volver a mis reservas</a>
+        </div>
+    </div>
+</div>
+
+@if (puedeCancelar)
+{
+    <div class="modal fade" id="modalCancelar" tabindex="-1" aria-labelledby="tituloCancelar" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content" asp-controller="Reservas" asp-action="Cancelar" asp-route-id="@Model._id" method="post">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="tituloCancelar">Cancelar la reserva @Model.codigoReserva</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    @if (Model.estado == "CONFIRMADA")
+                    {
+                        <p>Según la política de reembolso se devolverá el <strong>@porcentaje %</strong> de @(compra == null ? "—" : PoliticasAerolinea.Dinero(compra.importe)) (simulado) y los asientos quedarán libres.</p>
+                    }
+                    else
+                    {
+                        <p>La reserva aún no está pagada: se cancelará sin cobro y los asientos quedarán libres.</p>
+                    }
+                    <p class="mb-0">¿Desea continuar?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">No, conservar</button>
+                    <button type="submit" class="btn btn-danger">Sí, cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

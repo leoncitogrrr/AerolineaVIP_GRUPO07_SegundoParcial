@@ -1,0 +1,37 @@
+@model List<(Vuelo A, Vuelo B)>
+@{
+    ViewData["Title"] = "Conflictos de aeronave";
+    var rutas = (Dictionary<string, Ruta>)ViewBag.Rutas;
+    var aeronaves = (Dictionary<string, Aeronave>)ViewBag.Aeronaves;
+    var desde = (DateTime)ViewBag.Desde;
+    var hasta = (DateTime)ViewBag.Hasta;
+    string Hora(Vuelo v) { var f = rutas[v.rutaId].frecuencias.First(x => x.idSql == v.frecuenciaId); return f.horaSalida.Substring(0, 5) + "–" + f.horaLlegada.Substring(0, 5); }
+}
+
+<h1 class="h3 mb-3">Conflictos de aeronave</h1>
+<p class="text-muted">Superposiciones horarias entre @desde.ToString("dd/MM/yyyy") y @hasta.ToString("dd/MM/yyyy").</p>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-success">No hay superposiciones de aeronave en el rango.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Aeronave</th><th>Fecha</th><th>Vuelo 1</th><th>Vuelo 2</th></tr></thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td>@aeronaves[c.A.aeronaveId!].matricula</td>
+                        <td>@c.A.fecha.ToString("dd/MM/yyyy")</td>
+                        <td>@c.A.Codigo (@Hora(c.A)) <a href="/VuelosAdmin/Edit/@c.A._id">Editar</a></td>
+                        <td>@c.B.Codigo (@Hora(c.B)) <a href="/VuelosAdmin/Edit/@c.B._id">Editar</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+<a class="btn btn-outline-secondary" href="/VuelosAdmin?desde=@desde.ToString("yyyy-MM-dd")&hasta=@hasta.ToString("yyyy-MM-dd")">Volver</a>

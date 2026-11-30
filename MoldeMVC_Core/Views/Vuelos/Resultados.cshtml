@@ -1,0 +1,104 @@
+﻿@using System.Globalization
+@model List<Vuelo>
+@{
+    ViewData["Title"] = "Resultados de vuelos";
+    var conexiones = (List<(Vuelo T1, Vuelo T2)>)ViewBag.Conexiones;
+    var rutas = (Dictionary<string, Ruta>)ViewBag.Rutas;
+    var aeropuertos = (Dictionary<string, Aeropuerto>)ViewBag.AeropuertosDic;
+    string origen = (string)ViewBag.Origen;
+    string destino = (string)ViewBag.Destino;
+    DateTime fecha = (DateTime)ViewBag.Fecha;
+    int pasajeros = (int)ViewBag.Pasajeros;
+    string horario = (string)ViewBag.Horario;
+    string? informacion = ViewBag.Informacion as string;
+    string Hora(string h) => h.Length >= 5 ? h.Substring(0, 5) : h;
+}
+
+<h1 class="h3 mb-2">Resultados de vuelos</h1>
+
+<div class="alert alert-secondary d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>
+        <strong>@ViewBag.OrigenTexto → @ViewBag.DestinoTexto</strong> ·
+        @fecha.ToString("dddd dd/MM/yyyy", CultureInfo.GetCultureInfo("es-EC")) ·
+        @pasajeros pasajero(s)
+    </span>
+    <a class="btn btn-sm btn-outline-dark" asp-action="Buscar"
+       asp-route-origen="@origen" asp-route-destino="@destino"
+       asp-route-fecha="@fecha.ToString("yyyy-MM-dd")" asp-route-pasajeros="@pasajeros">Modificar búsqueda</a>
+</div>
+
+@if (informacion != null)
+{
+    <div class="alert alert-info" role="status">@informacion</div>
+}
+
+@* Filtro de horario (opcional) *@
+<form method="get" class="row g-2 align-items-end mb-3" action="/Vuelos/Resultados">
+    <input type="hidden" name="origen" value="@origen" />
+    <input type="hidden" name="destino" value="@destino" />
+    <input type="hidden" name="fecha" value="@fecha.ToString("yyyy-MM-dd")" />
+    <input type="hidden" name="pasajeros" value="@pasajeros" />
+    <div class="col-auto">
+        <label for="horario" class="form-label mb-0">Filtro de horario (opcional)</label>
+        <select id="horario" name="horario" class="form-select form-select-sm" onchange="this.form.submit()">
+            @foreach (var h in new[] { "Todos", "Mañana", "Tarde", "Noche" })
+            {
+                <option value="@h" selected="@(h == horario)">@h</option>
+            }
+        </select>
+    </div>
+</form>
+
+@if (!Model.Any() && !conexiones.Any())
+{
+    <div class="alert alert-info" role="status">
+        No hay vuelos para los criterios seleccionados.
+        <a class="alert-link" asp-action="Buscar" asp-route-origen="@origen" asp-route-destino="@destino"
+           asp-route-fecha="@fecha.ToString("yyyy-MM-dd")" asp-route-pasajeros="@pasajeros">Modificar búsqueda</a>
+    </div>
+}
+
+@if (Model.Any())
+{
+    <h2 class="h5 mt-4">Vuelos directos</h2>
+    <div class="row g-3">
+        @foreach (var v in Model)
+        {
+            <div class="col-12 col-md-6 col-lg-4">
+                <partial name="_TarjetaVuelo" model="v" />
+            </div>
+        }
+    </div>
+}
+
+@if (conexiones.Any())
+{
+    <h2 class="h5 mt-4">Itinerarios con escala</h2>
+    @foreach (var c in conexiones)
+    {
+        var rutaT1 = rutas[c.T1.rutaId];
+        var rutaT2 = rutas[c.T2.rutaId];
+        var f1 = rutaT1.frecuencias.First(f => f.idSql == c.T1.frecuenciaId);
+        var f2 = rutaT2.frecuencias.First(f => f.idSql == c.T2.frecuenciaId);
+        var escala = aeropuertos[rutaT1.aeropuertoDestinoId].localidad;
+        <div class="card shadow-sm mb-3">
+            <div class="card-header">
+                <strong>@origen → @aeropuertos[rutaT1.aeropuertoDestinoId].codigoIATA → @destino</strong>
+                <span class="badge bg-secondary ms-2">1 escala en @escala</span>
+                <div class="small text-muted">Cada tramo se reserva por separado. Llegada del tramo 1: @Hora(f1.horaLlegada) · salida del tramo 2: @Hora(f2.horaSalida).</div>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <p class="small text-muted mb-1">Tramo 1</p>
+                        <partial name="_TarjetaVuelo" model="c.T1" />
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <p class="small text-muted mb-1">Tramo 2</p>
+                        <partial name="_TarjetaVuelo" model="c.T2" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+}

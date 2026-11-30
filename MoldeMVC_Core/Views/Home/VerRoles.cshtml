@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "Mis roles";
+    var roles = (List<string>)ViewBag.Roles;
+}
+
+@* Tarjeta centrada con el rol del usuario conectado *@
+<div class="d-flex justify-content-center mt-5">
+    <div class="card shadow-sm text-center px-5 py-3" style="min-width: 320px;">
+        <div class="card-body">
+            <p class="mb-1 fs-5 text-success">Tu rol es:</p>
+            <h2 class="fw-bold text-success mb-0">@(roles.Count == 0 ? "SIN ROL" : string.Join(", ", roles).ToUpper())</h2>
+        </div>
+    </div>
+</div>

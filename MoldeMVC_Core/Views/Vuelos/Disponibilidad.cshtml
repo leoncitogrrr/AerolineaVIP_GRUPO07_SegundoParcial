@@ -1,0 +1,99 @@
+﻿@model Vuelo
+@{
+    ViewData["Title"] = "Disponibilidad de asientos";
+    var aeronave = (Aeronave?)ViewBag.Aeronave;
+    int capacidad = (int)ViewBag.Capacidad;
+    int disponibles = (int)ViewBag.Disponibles;
+    int reservados = (int)ViewBag.Reservados;
+    int ocupados = (int)ViewBag.Ocupados;
+    int pasajeros = (int)ViewBag.Pasajeros;
+    DateTime corte = (DateTime)ViewBag.Corte;
+
+    bool puedeContinuar = aeronave != null && disponibles >= pasajeros;
+    string urlActualizar = "/Vuelos/Disponibilidad/" + Model._id + "?pasajeros=" + pasajeros;
+    string urlContinuar = "/Reservas/SeleccionAsiento/" + Model._id + "?pasajeros=" + pasajeros;
+}
+
+<h1 class="h3 mb-3">Disponibilidad de asientos</h1>
+
+<partial name="_BarraVuelo" model="Model" />
+
+@if (aeronave == null)
+{
+    <div class="alert alert-info" role="status">Este vuelo aún no tiene aeronave asignada; sus asientos no pueden reservarse.</div>
+}
+else
+{
+    @if (disponibles == 0)
+    {
+        <div class="alert alert-warning" role="alert">No quedan asientos disponibles en este vuelo.</div>
+    }
+    else if (disponibles < pasajeros)
+    {
+        <div class="alert alert-warning" role="alert">Solo quedan @disponibles asiento(s) y usted busca @pasajeros pasajero(s).</div>
+    }
+    else if (disponibles <= 2)
+    {
+        <div class="alert alert-warning" role="alert">Quedan @disponibles asiento(s) disponible(s).</div>
+    }
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+            <div id="mapa">
+                <partial name="_MapaAsientos" model="aeronave.asientos" />
+            </div>
+        </div>
+        <div class="col-12 col-lg-4">
+            <div class="card shadow-sm border-0 card-ruta">
+                <div class="card-body">
+                    <h2 class="h5 fw-bold">Resumen</h2>
+                    <dl class="row mb-2">
+                        <dt class="col-7">Asientos disponibles</dt>
+                        <dd class="col-5 text-end">@disponibles de @capacidad</dd>
+                        <dt class="col-7">Reservados</dt>
+                        <dd class="col-5 text-end">@reservados</dd>
+                        <dt class="col-7">Ocupados</dt>
+                        <dd class="col-5 text-end">@ocupados</dd>
+                    </dl>
+                    <p class="small text-muted mb-0" role="status">
+                        Disponibilidad calculada a las @corte.ToString("HH:mm"). Se comprobará nuevamente al confirmar la reserva.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="d-flex flex-wrap gap-2 mt-4">
+    <a id="btnActualizar" class="btn btn-outline-secondary" href="@urlActualizar">Actualizar disponibilidad</a>
+
+    @if (puedeContinuar)
+    {
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="btn btn-primary" href="@urlContinuar">Continuar</a>
+        }
+        else
+        {
+            <a class="btn btn-primary" href="@Url.Page("/Account/Login", new { area = "Identity", returnUrl = urlContinuar })">Continuar (requiere iniciar sesión)</a>
+        }
+    }
+    else
+    {
+        <button type="button" class="btn btn-primary" disabled>Continuar</button>
+    }
+
+    <a href="javascript:history.back()" class="btn btn-link">Regresar a resultados</a>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            // Estado de carga: el dibujo se atenúa mientras se actualiza
+            $("#btnActualizar").on("click", function () {
+                $("#mapa").css("opacity", 0.5);
+                $(this).text("Actualizando disponibilidad…").addClass("disabled");
+            });
+        });
+    </script>
+}

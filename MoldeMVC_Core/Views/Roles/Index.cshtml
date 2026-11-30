@@ -1,0 +1,43 @@
+@model List<Microsoft.AspNetCore.Identity.IdentityRole>
+@{
+    ViewData["Title"] = "Roles";
+    var usuarios = (Dictionary<string, int>)ViewBag.Usuarios;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Gestión de roles</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" asp-controller="Permisos" asp-action="Index">Permisos por rol</a>
+        <a class="btn btn-primary" asp-action="Create">Crear rol</a>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Rol</th><th>Usuarios</th><th>Tipo</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            bool sistema = RolesSistema.Todos.Contains(r.Name!);
+            <tr>
+                <td>@r.Name</td>
+                <td>@usuarios[r.Id]</td>
+                <td>@(sistema ? "Sistema" : "Personalizado")</td>
+                <td class="text-end">
+                    @if (r.Name != RolesSistema.Superusuario)
+                    {
+                        <a class="btn btn-sm btn-outline-primary" asp-controller="Permisos" asp-action="Index" asp-route-rolId="@r.Id">Permisos</a>
+                    }
+                    @if (!sistema)
+                    {
+                        <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar el rol?');">
+                            <input type="hidden" name="id" value="@r.Id" />
+                            <button class="btn btn-sm btn-outline-danger">Eliminar</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,180 @@
+html {
+    font-size: 14px;
+}
+
+@media (min-width: 768px) {
+    html {
+        font-size: 16px;
+    }
+}
+
+html {
+    position: relative;
+    min-height: 100%;
+}
+
+body {
+    margin-bottom: 60px;
+    background: var(--gris-vip);
+}
+
+:root {
+    --azul-vip: #0b1f3a;
+    --azul-vip-2: #16345f;
+    --dorado-vip: #d4af37;
+    --gris-vip: #f3f5f8;
+}
+
+.hero-vip {
+    background: linear-gradient(135deg, var(--azul-vip) 0%, var(--azul-vip-2) 100%);
+}
+
+.text-dorado {
+    color: var(--dorado-vip) !important;
+}
+
+.text-azul {
+    color: var(--azul-vip) !important;
+}
+
+.card-ruta {
+    border-top: 4px solid var(--dorado-vip) !important;
+}
+
+.btn-dorado {
+    background: var(--dorado-vip);
+    color: var(--azul-vip);
+    border: none;
+}
+
+    .btn-dorado:hover, .btn-dorado:focus {
+        background: #c19b22;
+        color: var(--azul-vip);
+    }
+
+/* Foco visible para teclado (accesibilidad) */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid var(--dorado-vip);
+    outline-offset: 2px;
+}
+
+/* Mensajes de validación más visibles */
+.field-validation-error {
+    display: block;
+    font-size: .875rem;
+}
+
+.input-validation-error {
+    border-color: #dc3545 !important;
+}
+
+/* Colores de asientos (obligatorios en el enunciado): verde, morado, rojo */
+/* ===== Mapa de cabina (Embraer Phenom 300E): colores obligatorios verde / morado / rojo ===== */
+.cabina {
+    display: grid;
+    grid-template-columns: 80px 1fr 1fr 48px 1fr 1fr 70px;
+    grid-template-rows: auto 28px auto;
+    gap: 8px;
+    max-width: 760px;
+}
+
+    .cabina .zona {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .75rem;
+        color: #6c757d;
+        border: 1px dashed #adb5bd;
+        border-radius: 8px;
+        padding: 4px;
+        text-align: center;
+    }
+
+    .cabina .pasillo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .7rem;
+        letter-spacing: .35em;
+        color: #6c757d;
+        border-top: 1px dotted #ced4da;
+        border-bottom: 1px dotted #ced4da;
+    }
+
+.asiento {
+    border: 3px solid transparent;
+    border-radius: 12px;
+    padding: 10px 4px;
+    color: #fff;
+    text-align: center;
+    line-height: 1.15;
+    width: 100%;
+    min-height: 64px;
+}
+
+    .asiento small {
+        display: block;
+        font-size: .7rem;
+    }
+
+.asiento-disponible {
+    background: #198754;
+}
+
+.asiento-reservado {
+    background: #6f42c1;
+}
+
+.asiento-ocupado {
+    background: #dc3545;
+}
+
+.asiento:disabled {
+    opacity: .92;
+    cursor: not-allowed;
+}
+
+.asiento:not(:disabled):hover {
+    filter: brightness(1.1);
+}
+
+.asiento.seleccionado {
+    border-color: #000;
+    box-shadow: inset 0 0 0 2px #fff;
+}
+
+    .asiento.seleccionado strong::after {
+        content: " ✓";
+    }
+
+.leyenda span.muestra {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    vertical-align: middle;
+    margin-right: 4px;
+}
+
+@media (max-width: 576px) {
+    .cabina {
+        grid-template-columns: 44px 1fr 1fr 24px 1fr 1fr 40px;
+        gap: 4px;
+    }
+
+        .cabina .zona {
+            font-size: .6rem;
+        }
+
+    .asiento {
+        min-height: 54px;
+        padding: 6px 2px;
+    }
+}
+
+.footer {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    line-height: 60px;
+}

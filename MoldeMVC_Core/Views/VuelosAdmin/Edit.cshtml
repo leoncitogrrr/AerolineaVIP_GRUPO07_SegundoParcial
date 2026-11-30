@@ -1,0 +1,52 @@
+@model Vuelo
+@{
+    ViewData["Title"] = "Editar vuelo";
+    var origen = (Aeropuerto)ViewBag.Origen;
+    var destino = (Aeropuerto)ViewBag.Destino;
+    var f = (FrecuenciaRuta)ViewBag.Frecuencia;
+    var aeronaves = (List<Aeronave>)ViewBag.Aeronaves;
+}
+
+<h1 class="h3 mb-1">Editar vuelo @Model.Codigo</h1>
+<p class="text-muted">@origen.localidad → @destino.localidad · @Model.fecha.ToString("dd/MM/yyyy") · @f.horaSalida.Substring(0, 5) – @f.horaLlegada.Substring(0, 5)</p>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <form asp-action="Edit" asp-route-id="@Model._id" method="post" id="formVuelo" novalidate>
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <label for="aeronaveId" class="form-label">Aeronave asignada</label>
+                    <select id="aeronaveId" name="aeronaveId" class="form-select">
+                        <option value="">Sin asignar</option>
+                        @foreach (var a in aeronaves)
+                        {
+                            <option value="@a._id" selected="@(a._id == Model.aeronaveId)">@(a.matricula + " · " + a.modelo.nombre + (a.estado == "DISPONIBLE" ? "" : " (no disponible)"))</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label for="estado" class="form-label">Estado *</label>
+                    <select id="estado" name="estado" class="form-select" required>
+                        @foreach (var e in new[] { "PROGRAMADO", "CONFIRMADO", "CANCELADO", "COMPLETADO" })
+                        {
+                            <option value="@e" selected="@(e == Model.estado)">@e</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary" id="btnGuardar">Guardar</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            $("#formVuelo").on("submit", function () { $("#btnGuardar").prop("disabled", true).text("Guardando…"); });
+        });
+    </script>
+}

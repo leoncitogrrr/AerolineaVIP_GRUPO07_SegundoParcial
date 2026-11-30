@@ -1,0 +1,23 @@
+@using MoldeMVC_Core.Servicios
+@model Ruta
+@{
+    ViewData["Title"] = "Eliminar ruta";
+    var aeropuertos = (Dictionary<string, Aeropuerto>)ViewBag.AeropuertosDic;
+}
+
+<h1 class="h3 mb-3">Eliminar ruta</h1>
+<div class="alert alert-warning">¿Está seguro de eliminar esta ruta? Si tiene vuelos asociados no se podrá eliminar.</div>
+<div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Origen</dt><dd class="col-sm-8">@aeropuertos[Model.aeropuertoOrigenId].localidad</dd>
+            <dt class="col-sm-4">Destino</dt><dd class="col-sm-8">@aeropuertos[Model.aeropuertoDestinoId].localidad</dd>
+            <dt class="col-sm-4">Tarifa</dt><dd class="col-sm-8">@PoliticasAerolinea.Dinero(Model.tarifaReferencial)</dd>
+            <dt class="col-sm-4">Frecuencias</dt><dd class="col-sm-8">@Model.frecuencias.Count</dd>
+        </dl>
+    </div>
+</div>
+<form asp-action="Delete" asp-route-id="@Model._id" method="post" class="d-flex gap-2">
+    <button type="submit" class="btn btn-danger">Eliminar</button>
+    <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+</form>

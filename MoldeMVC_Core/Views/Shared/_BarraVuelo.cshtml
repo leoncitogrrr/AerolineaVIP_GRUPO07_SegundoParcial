@@ -1,0 +1,19 @@
+﻿@model Vuelo
+@* Barra de datos del vuelo (pantallas 7 a 12). Los datos auxiliares los carga el controlador en ViewBag. *@
+@{
+    var origen = (Aeropuerto)ViewBag.AeropuertoOrigen;
+    var destino = (Aeropuerto)ViewBag.AeropuertoDestino;
+    var frec = (FrecuenciaRuta)ViewBag.Frecuencia;
+    var aeronave = (Aeronave?)ViewBag.Aeronave;
+    string Hora(string h) => h.Length >= 5 ? h.Substring(0, 5) : h;
+}
+<div class="card shadow-sm mb-3">
+    <div class="card-body row g-2 small">
+        <div class="col-6 col-md-2"><span class="text-muted d-block">Vuelo</span><strong>@Model.Codigo</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted d-block">Ruta</span><strong>@origen.localidad (@origen.codigoIATA) → @destino.localidad (@destino.codigoIATA)</strong></div>
+        <div class="col-6 col-md-2"><span class="text-muted d-block">Fecha</span><strong>@Model.fecha.ToString("dd/MM/yyyy")</strong></div>
+        <div class="col-6 col-md-2"><span class="text-muted d-block">Horario</span><strong>@Hora(frec.horaSalida) – @Hora(frec.horaLlegada)</strong></div>
+        <div class="col-6 col-md-2"><span class="text-muted d-block">Aeronave</span><strong>@(aeronave == null ? "Sin asignar" : aeronave.matricula + " · " + aeronave.modelo.fabricante + " " + aeronave.modelo.nombre)</strong></div>
+        <div class="col-6 col-md-1"><span class="text-muted d-block">Capacidad</span><strong>@(aeronave == null ? "—" : aeronave.modelo.capacidadAsientos + " asientos")</strong></div>
+    </div>
+</div>

@@ -1,0 +1,79 @@
+@using MoldeMVC_Core.Servicios
+@model Ruta
+@{
+    ViewData["Title"] = "Detalle de ruta";
+    var aeropuertos = (Dictionary<string, Aeropuerto>)ViewBag.AeropuertosDic;
+    var dias = new[] { "", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo" };
+}
+
+<h1 class="h3 mb-1">@aeropuertos[Model.aeropuertoOrigenId].localidad → @aeropuertos[Model.aeropuertoDestinoId].localidad</h1>
+<p class="text-muted">Tarifa referencial @PoliticasAerolinea.Dinero(Model.tarifaReferencial) · @(Model.activa ? "Activa" : "Inactiva")</p>
+
+<div class="card shadow-sm border-0 mb-3">
+    <div class="card-header bg-white fw-bold">Frecuencias semanales</div>
+    @if (Model.frecuencias.Count == 0)
+    {
+        <div class="card-body text-muted">Esta ruta aún no tiene frecuencias.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table mb-0 align-middle">
+                <thead><tr><th>Día</th><th>Salida</th><th>Llegada</th><th>Activa</th><th>Acciones</th></tr></thead>
+                <tbody>
+                    @foreach (var f in Model.frecuencias.OrderBy(x => x.diaSemana).ThenBy(x => x.horaSalida))
+                    {
+                        <tr>
+                            <td>@dias[f.diaSemana]</td>
+                            <td>@f.horaSalida.Substring(0, 5)</td>
+                            <td>@f.horaLlegada.Substring(0, 5)</td>
+                            <td>@(f.activa ? "Sí" : "No")</td>
+                            <td class="text-nowrap">
+                                <form asp-action="CambiarFrecuencia" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@Model._id" />
+                                    <input type="hidden" name="frecuenciaId" value="@f.idSql" />
+                                    <input type="hidden" name="activa" value="@((!f.activa).ToString().ToLower())" />
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit">@(f.activa ? "Desactivar" : "Activar")</button>
+                                </form>
+                                <form asp-action="QuitarFrecuencia" method="post" class="d-inline" onsubmit="return confirm('¿Quitar esta frecuencia?');">
+                                    <input type="hidden" name="id" value="@Model._id" />
+                                    <input type="hidden" name="frecuenciaId" value="@f.idSql" />
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Quitar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="card shadow-sm border-0 mb-3">
+    <div class="card-header bg-white fw-bold">Agregar frecuencia</div>
+    <div class="card-body">
+        <form asp-action="AgregarFrecuencia" method="post" class="row g-3" id="formFrecuencia">
+            <input type="hidden" name="id" value="@Model._id" />
+            <div class="col-12 col-md-4">
+                <label for="diaSemana" class="form-label">Día *</label>
+                <select id="diaSemana" name="diaSemana" class="form-select" required>
+                    @for (int d = 1; d <= 7; d++)
+                    {
+                        <option value="@d">@dias[d]</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="horaSalida" class="form-label">Salida *</label>
+                <input id="horaSalida" name="horaSalida" type="time" class="form-control" required />
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="horaLlegada" class="form-label">Llegada *</label>
+                <input id="horaLlegada" name="horaLlegada" type="time" class="form-control" required />
+            </div>
+            <div class="col-12 col-md-2 align-self-end"><button type="submit" class="btn btn-primary w-100">Agregar</button></div>
+        </form>
+    </div>
+</div>
+
+<a class="btn btn-outline-secondary" asp-action="Index">Volver</a>

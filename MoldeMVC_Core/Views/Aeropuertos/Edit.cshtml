@@ -1,0 +1,53 @@
+@model Aeropuerto
+@{
+    ViewData["Title"] = "Editar aeropuerto";
+}
+
+<h1 class="h3 mb-3">Editar aeropuerto</h1>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <form asp-action="Edit" asp-route-id="@Model._id" method="post" novalidate>
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <input type="hidden" asp-for="_id" />
+            <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label asp-for="codigoIATA" class="form-label"></label>
+                        <input asp-for="codigoIATA" type="text" class="form-control" />
+                        <span asp-validation-for="codigoIATA" class="text-danger small" role="alert"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="nombre" class="form-label"></label>
+                        <input asp-for="nombre" type="text" class="form-control" />
+                        <span asp-validation-for="nombre" class="text-danger small" role="alert"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="localidad" class="form-label"></label>
+                        <input asp-for="localidad" type="text" class="form-control" />
+                        <span asp-validation-for="localidad" class="text-danger small" role="alert"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <div class="form-check mt-4">
+                            <input asp-for="activo" class="form-check-input" />
+                            <label asp-for="activo" class="form-check-label"></label>
+                        </div>
+                    </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary" id="btnGuardar">Guardar</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            $("form").on("submit", function () {
+                if ($(this).valid()) $("#btnGuardar").prop("disabled", true).text("Guardando…");
+            });
+        });
+    </script>
+}

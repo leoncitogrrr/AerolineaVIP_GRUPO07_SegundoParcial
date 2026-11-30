@@ -1,0 +1,56 @@
+@using MoldeMVC_Core.Servicios
+@model List<Comprobante>
+@{
+    ViewData["Title"] = "Comprobantes";
+    var compras = (Dictionary<int, Compra>)ViewBag.CompraDe;
+    var reservas = (Dictionary<string, Reserva>)ViewBag.Reservas;
+    string tipo = (string)ViewBag.Tipo;
+    string Clase(string e) => e == "EMITIDO" ? "bg-success" : "bg-secondary";
+}
+
+<h1 class="h3 mb-1">Comprobantes</h1>
+<p class="text-muted">Documentos académicos de operaciones simuladas: no son facturas tributarias.</p>
+
+<form method="get" action="/Comprobantes" class="row g-2 mb-3">
+    <div class="col-12 col-md-4">
+        <label for="tipo" class="form-label">Tipo</label>
+        <select id="tipo" name="tipo" class="form-select">
+            <option value="">Todos</option>
+            <option value="CONFIRMACION" selected="@(tipo == "CONFIRMACION")">Confirmación de reserva</option>
+            <option value="FACTURA" selected="@(tipo == "FACTURA")">Comprobante académico</option>
+            <option value="NOTA_CREDITO" selected="@(tipo == "NOTA_CREDITO")">Nota de crédito</option>
+        </select>
+    </div>
+    <div class="col-auto align-self-end"><button class="btn btn-primary" type="submit">Filtrar</button></div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">No hay comprobantes emitidos.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Número</th><th>Tipo</th><th>Reserva</th><th>Emisión</th><th class="text-end">Valor</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    var compra = compras.GetValueOrDefault(c.idSql);
+                    var reserva = compra == null ? null : reservas.GetValueOrDefault(compra.reservaId);
+                    <tr>
+                        <td><strong>@c.numero</strong></td>
+                        <td>@c.tipo.Replace("_", " ")</td>
+                        <td>@(reserva?.codigoReserva ?? "—")</td>
+                        <td>@c.fechaEmision.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="text-end">@(c.tipo == "NOTA_CREDITO" ? PoliticasAerolinea.Dinero(c.importe ?? 0) : compra == null ? "—" : PoliticasAerolinea.Dinero(compra.importe))</td>
+                        <td><span class="badge @Clase(c.estado)">@c.estado</span></td>
+                        <td class="text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" href="/Comprobantes/Pdf/@c.idSql" target="_blank" rel="noopener">Ver PDF</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

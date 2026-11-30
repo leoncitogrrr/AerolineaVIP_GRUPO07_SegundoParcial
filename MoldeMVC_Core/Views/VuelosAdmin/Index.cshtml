@@ -1,0 +1,170 @@
+@model List<Vuelo>
+@{
+    ViewData["Title"] = "Programación de vuelos";
+    string tab = (string)ViewBag.Tab;
+    var desde = (DateTime)ViewBag.Desde;
+    var hasta = (DateTime)ViewBag.Hasta;
+    var rutas = (Dictionary<string, Ruta>)ViewBag.Rutas;
+    var aeropuertos = (Dictionary<string, Aeropuerto>)ViewBag.AeropuertosDic;
+    var aeronaves = (Dictionary<string, Aeronave>)ViewBag.Aeronaves;
+    string rutaSel = (string)ViewBag.RutaId;
+    string estadoSel = (string)ViewBag.Estado;
+    var dias = new[] { "", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo" };
+    string Clase(string e) => e switch { "PROGRAMADO" => "bg-primary", "CONFIRMADO" => "bg-success", "COMPLETADO" => "bg-secondary", _ => "bg-danger" };
+}
+
+<h1 class="h3 mb-3">Programación de vuelos</h1>
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(tab == "vuelos" ? "active" : "")" href="/VuelosAdmin?tab=vuelos">Vuelos por fecha</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "frecuencias" ? "active" : "")" href="/VuelosAdmin?tab=frecuencias">Frecuencias aprobadas</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "itinerarios" ? "active" : "")" href="/VuelosAdmin?tab=itinerarios">Itinerarios y tramos</a></li>
+</ul>
+
+@if (tab == "vuelos")
+{
+    <form method="get" action="/VuelosAdmin" id="formFiltro" class="row g-2 mb-3">
+        <input type="hidden" name="tab" value="vuelos" />
+        <div class="col-6 col-md-2">
+            <label for="desde" class="form-label">Desde *</label>
+            <input id="desde" name="desde" type="date" class="form-control" value="@desde.ToString("yyyy-MM-dd")" required />
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="hasta" class="form-label">Hasta *</label>
+            <input id="hasta" name="hasta" type="date" class="form-control" value="@hasta.ToString("yyyy-MM-dd")" required />
+        </div>
+        <div class="col-12 col-md-3">
+            <label for="rutaId" class="form-label">Ruta</label>
+            <select id="rutaId" name="rutaId" class="form-select">
+                <option value="">Todas</option>
+                @foreach (var r in rutas.Values.OrderBy(x => x.idSql))
+                {
+                    <option value="@r._id" selected="@(r._id == rutaSel)">@aeropuertos[r.aeropuertoOrigenId].codigoIATA → @aeropuertos[r.aeropuertoDestinoId].codigoIATA</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-2">
+            <label for="estado" class="form-label">Estado</label>
+            <select id="estado" name="estado" class="form-select">
+                <option value="">Todos</option>
+                @foreach (var e in new[] { "PROGRAMADO", "CONFIRMADO", "CANCELADO", "COMPLETADO" })
+                {
+                    <option value="@e" selected="@(e == estadoSel)">@e</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-3 align-self-end d-flex gap-2">
+            <button class="btn btn-primary" type="submit">Filtrar</button>
+            <a class="btn btn-outline-secondary" href="/VuelosAdmin/Conflictos?desde=@desde.ToString("yyyy-MM-dd")&hasta=@hasta.ToString("yyyy-MM-dd")">Consultar conflictos</a>
+        </div>
+    </form>
+    <div id="errFiltro" class="text-danger small mb-2" role="alert"></div>
+
+    <form asp-action="Generar" method="post" class="mb-3" id="formGenerar">
+        <input type="hidden" name="desde" value="@desde.ToString("yyyy-MM-dd")" />
+        <input type="hidden" name="hasta" value="@hasta.ToString("yyyy-MM-dd")" />
+        <button type="submit" class="btn btn-outline-primary" id="btnGenerar">Generar vuelos del rango</button>
+        <span class="small text-muted ms-2">Crea los vuelos que faltan según las frecuencias activas y asigna una aeronave libre.</span>
+    </form>
+
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info">No hay vuelos programados en el rango seleccionado.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Vuelo</th><th>Fecha</th><th>Ruta</th><th>Horario</th><th>Aeronave</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody>
+                    @foreach (var v in Model)
+                    {
+                        var r = rutas[v.rutaId];
+                        var f = r.frecuencias.First(x => x.idSql == v.frecuenciaId);
+                        <tr>
+                            <td><strong>@v.Codigo</strong></td>
+                            <td>@v.fecha.ToString("dd/MM/yyyy")</td>
+                            <td>@aeropuertos[r.aeropuertoOrigenId].codigoIATA → @aeropuertos[r.aeropuertoDestinoId].codigoIATA</td>
+                            <td>@f.horaSalida.Substring(0, 5) – @f.horaLlegada.Substring(0, 5)</td>
+                            <td>@(v.aeronaveId != null && aeronaves.ContainsKey(v.aeronaveId) ? aeronaves[v.aeronaveId].matricula : "Sin asignar")</td>
+                            <td><span class="badge @Clase(v.estado)">@v.estado</span></td>
+                            <td>
+                                @if (v.estado != "COMPLETADO")
+                                {
+                                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@v._id">Editar</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+else if (tab == "frecuencias")
+{
+    <p class="text-muted">Las frecuencias se administran dentro de cada ruta.</p>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Ruta</th><th>Día</th><th>Salida</th><th>Llegada</th><th>Activa</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in rutas.Values.OrderBy(x => x.idSql))
+                {
+                    foreach (var f in r.frecuencias.OrderBy(x => x.diaSemana).ThenBy(x => x.horaSalida))
+                    {
+                        <tr>
+                            <td>@aeropuertos[r.aeropuertoOrigenId].codigoIATA → @aeropuertos[r.aeropuertoDestinoId].codigoIATA</td>
+                            <td>@dias[f.diaSemana]</td>
+                            <td>@f.horaSalida.Substring(0, 5)</td>
+                            <td>@f.horaLlegada.Substring(0, 5)</td>
+                            <td>@(f.activa ? "Sí" : "No")</td>
+                            <td><a class="btn btn-sm btn-outline-secondary" href="/Rutas/Details/@r._id">Administrar</a></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    var itinerarios = (List<Itinerario>)ViewBag.Itinerarios;
+    var tramos = (Dictionary<string, int>)ViewBag.Tramos;
+    <div class="d-flex justify-content-between mb-2">
+        <span class="text-muted">Itinerarios registrados (los últimos 100).</span>
+        <a class="btn btn-primary btn-sm" href="/Itinerarios/Create">Crear itinerario</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Referencia</th><th>Nombre</th><th>Tramos</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var i in itinerarios)
+                {
+                    <tr>
+                        <td>@i.referencia</td><td>@i.nombre</td><td>@tramos.GetValueOrDefault(i._id)</td><td>@i.estado</td>
+                        <td><a class="btn btn-sm btn-outline-secondary" href="/Itinerarios/Tramos/@i._id">Ver tramos</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        $(function () {
+            // Rango de fechas válido (máximo 366 días)
+            $("#formFiltro").on("submit", function (e) {
+                var d = new Date($("#desde").val()), h = new Date($("#hasta").val());
+                var dias = (h - d) / 86400000;
+                if (isNaN(dias) || dias < 0 || dias > 366) {
+                    $("#errFiltro").text("Rango de fechas no válido: 'hasta' no puede ser anterior a 'desde' y el máximo es de 366 días.");
+                    e.preventDefault();
+                } else { $("#errFiltro").text(""); }
+            });
+            $("#formGenerar").on("submit", function () {
+                $("#btnGenerar").prop("disabled", true).text("Generando vuelos…");
+            });
+        });
+    </script>
+}

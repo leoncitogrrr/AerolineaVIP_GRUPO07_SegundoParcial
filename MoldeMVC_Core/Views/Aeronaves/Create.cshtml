@@ -1,0 +1,40 @@
+@{
+    ViewData["Title"] = "Crear aeronave";
+    var modelos = (List<ModeloAeronave>)ViewBag.Modelos;
+}
+
+<h1 class="h3 mb-3">Crear aeronave</h1>
+<div class="alert alert-info">La flota inicial consta de tres jets; agregar aeronaves requiere aprobación.</div>
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <form asp-action="Create" method="post" novalidate>
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <div class="row g-3">
+                <div class="col-12 col-md-4">
+                    <label for="matricula" class="form-label">Matrícula / identificador *</label>
+                    <input id="matricula" name="matricula" class="form-control" maxlength="15" required />
+                </div>
+                <div class="col-12 col-md-4">
+                    <label for="modeloId" class="form-label">Modelo *</label>
+                    <select id="modeloId" name="modeloId" class="form-select" required>
+                        @foreach (var m in modelos)
+                        {
+                            <option value="@m.idSql">@m.fabricante @m.nombre (@m.capacidadAsientos asientos)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label for="estado" class="form-label">Estado operativo *</label>
+                    <select id="estado" name="estado" class="form-select" required>
+                        <option value="DISPONIBLE">Disponible</option>
+                        <option value="NO_DISPONIBLE">No disponible</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Guardar</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>

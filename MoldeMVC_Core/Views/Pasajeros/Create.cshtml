@@ -1,0 +1,69 @@
+@model Pasajero
+@{
+    ViewData["Title"] = "Crear pasajero";
+}
+
+<h1 class="h3 mb-3">Crear pasajero</h1>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <form asp-action="Create" method="post" novalidate>
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label asp-for="tipoDocumentoCodigo" class="form-label"></label>
+                        <select asp-for="tipoDocumentoCodigo" class="form-select">
+                            <option value="CEDULA">Cédula</option>
+                            <option value="PASAPORTE">Pasaporte</option>
+                        </select>
+                        <span asp-validation-for="tipoDocumentoCodigo" class="text-danger small" role="alert"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="numeroDocumento" class="form-label"></label>
+                        <input asp-for="numeroDocumento" type="text" class="form-control" />
+                        <span asp-validation-for="numeroDocumento" class="text-danger small" role="alert"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="nombres" class="form-label"></label>
+                        <input asp-for="nombres" type="text" class="form-control" />
+                        <span asp-validation-for="nombres" class="text-danger small" role="alert"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="apellidos" class="form-label"></label>
+                        <input asp-for="apellidos" type="text" class="form-control" />
+                        <span asp-validation-for="apellidos" class="text-danger small" role="alert"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="fechaNacimiento" class="form-label"></label>
+                        <input asp-for="fechaNacimiento" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="fechaNacimiento" class="text-danger small" role="alert"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="correo" class="form-label"></label>
+                        <input asp-for="correo" type="email" class="form-control" />
+                        <span asp-validation-for="correo" class="text-danger small" role="alert"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="telefono" class="form-label"></label>
+                        <input asp-for="telefono" type="text" class="form-control" />
+                        <span asp-validation-for="telefono" class="text-danger small" role="alert"></span>
+                    </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary" id="btnGuardar">Guardar</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            $("form").on("submit", function () {
+                if ($(this).valid()) $("#btnGuardar").prop("disabled", true).text("Guardando…");
+            });
+        });
+    </script>
+}

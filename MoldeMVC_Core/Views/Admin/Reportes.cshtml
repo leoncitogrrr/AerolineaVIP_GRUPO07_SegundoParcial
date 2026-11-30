@@ -1,0 +1,115 @@
+@{
+    ViewData["Title"] = "Reportes";
+    string consulta = (string)ViewBag.Consulta;
+    var desde = (DateTime)ViewBag.Desde;
+    var hasta = (DateTime)ViewBag.Hasta;
+    var rutas = (Dictionary<string, Ruta>)ViewBag.Rutas;
+    var aeropuertos = (Dictionary<string, Aeropuerto>)ViewBag.AeropuertosDic;
+    var aeronaves = (Dictionary<string, Aeronave>)ViewBag.Aeronaves;
+    var columnas = (string[])ViewBag.Columnas;
+    var filas = (List<string[]>)ViewBag.Filas;
+    bool ejecutada = (bool)ViewBag.Ejecutada;
+    var corte = (DateTime)ViewBag.Corte;
+    string estadoSel = (string)ViewBag.Estado;
+    var estadosPorConsulta = new Dictionary<string, string[]>
+    {
+        ["ocupacion"] = new[] { "PROGRAMADO", "CONFIRMADO", "CANCELADO", "COMPLETADO" },
+        ["reservas"] = new[] { "PENDIENTE", "CONFIRMADA", "CANCELADA", "EXPIRADA" },
+        ["pagos"] = new[] { "PENDIENTE", "PAGADA", "ANULADA" }
+    };
+}
+
+<h1 class="h3 mb-3">Consultas y reportes administrativos</h1>
+
+<form method="get" action="/Admin/Reportes" id="formReporte" class="row g-2 mb-3">
+    <div class="col-12 col-md-4">
+        <label for="consulta" class="form-label">Consulta *</label>
+        <select id="consulta" name="consulta" class="form-select" required>
+            <option value="ocupacion" selected="@(consulta == "ocupacion")">Ocupación por vuelo</option>
+            <option value="reservas" selected="@(consulta == "reservas")">Reservas por estado</option>
+            <option value="pagos" selected="@(consulta == "pagos")">Compras y pagos simulados</option>
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <label for="desde" class="form-label">Fecha desde *</label>
+        <input id="desde" name="desde" type="date" class="form-control" value="@desde.ToString("yyyy-MM-dd")" required />
+    </div>
+    <div class="col-6 col-md-2">
+        <label for="hasta" class="form-label">Fecha hasta *</label>
+        <input id="hasta" name="hasta" type="date" class="form-control" value="@hasta.ToString("yyyy-MM-dd")" required />
+    </div>
+    <div class="col-12 col-md-4">
+        <label for="estado" class="form-label">Estado</label>
+        <select id="estado" name="estado" class="form-select">
+            <option value="">Todos</option>
+            @foreach (var e in estadosPorConsulta[consulta]) { <option value="@e" selected="@(e == estadoSel)">@e</option> }
+        </select>
+    </div>
+    <div class="col-12 col-md-4">
+        <label for="rutaId" class="form-label">Ruta (solo ocupación)</label>
+        <select id="rutaId" name="rutaId" class="form-select">
+            <option value="">Todas</option>
+            @foreach (var r in rutas.Values.OrderBy(x => x.idSql))
+            {
+                <option value="@r._id" selected="@(r._id == (string)ViewBag.RutaId)">@aeropuertos[r.aeropuertoOrigenId].codigoIATA → @aeropuertos[r.aeropuertoDestinoId].codigoIATA</option>
+            }
+        </select>
+    </div>
+    <div class="col-12 col-md-4">
+        <label for="aeronaveId" class="form-label">Aeronave (solo ocupación)</label>
+        <select id="aeronaveId" name="aeronaveId" class="form-select">
+            <option value="">Todas</option>
+            @foreach (var a in aeronaves.Values.OrderBy(x => x.matricula))
+            {
+                <option value="@a._id" selected="@(a._id == (string)ViewBag.AeronaveId)">@a.matricula</option>
+            }
+        </select>
+    </div>
+    <div class="col-12 col-md-4 align-self-end d-flex gap-2">
+        <button class="btn btn-primary" type="submit" id="btnConsultar">Consultar</button>
+        <button class="btn btn-outline-primary" type="submit">Actualizar resultados</button>
+    </div>
+</form>
+<div id="errRango" class="text-danger small mb-2" role="alert">@Html.ValidationSummary(true)</div>
+
+@if (ejecutada)
+{
+    <div class="alert alert-info py-2">Datos con corte al @corte.ToString("dd/MM/yyyy HH:mm"). @(consulta == "ocupacion" ? "Disponibles = Capacidad − Ocupados (asientos reservados o confirmados)." : "")</div>
+    if (filas.Count == 0)
+    {
+        <div class="alert alert-secondary">No hay resultados para los filtros seleccionados.</div>
+    }
+    else
+    {
+        <p class="small text-muted">@filas.Count registro(s).</p>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle">
+                <thead><tr>@foreach (var c in columnas) { <th>@c</th> }</tr></thead>
+                <tbody>
+                    @foreach (var f in filas)
+                    {
+                        <tr>@foreach (var celda in f) { <td>@celda</td> }</tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@section Scripts {
+    <script>
+        $(function () {
+            // Rango válido (máximo 366 días) antes de consultar
+            $("#formReporte").on("submit", function (e) {
+                var d = new Date($("#desde").val()), h = new Date($("#hasta").val());
+                var dias = (h - d) / 86400000;
+                if (isNaN(dias) || dias < 0 || dias > 366) {
+                    $("#errRango").text("Rango de fechas no válido: 'hasta' no puede ser anterior a 'desde' y el máximo es de 366 días.");
+                    e.preventDefault();
+                } else {
+                    $("#btnConsultar").prop("disabled", true).text("Consultando…");
+                }
+            });
+        });
+    </script>
+}

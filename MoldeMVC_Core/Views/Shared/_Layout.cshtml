@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Aerolínea VIP</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-dark bg-dark">
+            <div class="container">
+                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">AEROLÍNEA VIP</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
+                        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Alternar navegación">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="About">Acerca de</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="Contact">Contacto</a></li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="VerRoles">Mis roles</a></li>
+                        }
+
+                        @* Público *@
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Vuelos" asp-action="Buscar">Vuelos</a></li>
+
+                        @* Pasajero *@
+                        @if (User.IsInRole(RolesSistema.Pasajero))
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Reservas" asp-action="MisReservas">Mis reservas</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="CheckIn" asp-action="Index">Check-in</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Comprobantes" asp-action="Index">Comprobantes</a></li>
+                        }
+
+                        @* Counter *@
+                        @if (User.IsInRole(RolesSistema.Counter))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Counter</a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Pasajeros" asp-action="Index">Pasajeros</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Gestion">Reservas de clientes</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="CheckIn" asp-action="Index">Check-in</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Comprobantes" asp-action="Index">Comprobantes</a></li>
+                                </ul>
+                            </li>
+                        }
+
+                        @* Administrador y Superusuario *@
+                        @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Superusuario))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administración</a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Index">Panel de accesos</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Aeropuertos" asp-action="Index">Aeropuertos</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Rutas" asp-action="Index">Rutas</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="VuelosAdmin" asp-action="Index">Vuelos</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Itinerarios" asp-action="Index">Itinerarios</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Aeronaves" asp-action="Index">Aeronaves</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Pasajeros" asp-action="Index">Pasajeros</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Usuarios" asp-action="Index">Usuarios y roles</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Reportes">Reportes</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Conexion" asp-action="Index">Probar conexión</a></li>
+                                </ul>
+                            </li>
+                        }
+
+                        @* Solo Superusuario *@
+                        @if (User.IsInRole(RolesSistema.Superusuario))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Configuración</a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Catalogos" asp-action="Index">Catálogos</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Roles" asp-action="Index">Gestión de roles</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Permisos" asp-action="Index">Permisos por rol</a></li>
+                                </ul>
+                            </li>
+                        }
+                    </ul>
+                    <partial name="_LoginPartial" />
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <main role="main" class="pb-5 pt-3">
+            @* Mensajes de TempData: error (rojo) y éxito (verde) *@
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            }
+            @if (TempData["Exito"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @TempData["Exito"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            }
+
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted">
+        <div class="container text-center small">
+            &copy; @DateTime.Now.Year · Aerolínea VIP · GRUPO 7 · ESPE · Quito, Ecuador — Pagos simulados: no se realizan cobros reales.
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+    @section Scripts {
+        @{
+            await Html.RenderPartialAsync("_ValidationScriptsPartial");
+        }
+    }
+</body>
+</html>

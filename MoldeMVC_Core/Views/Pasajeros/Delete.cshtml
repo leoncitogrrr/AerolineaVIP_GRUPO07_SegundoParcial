@@ -1,0 +1,31 @@
+@model Pasajero
+@{
+    ViewData["Title"] = "Eliminar pasajero";
+}
+
+<h1 class="h3 mb-3">Eliminar pasajero</h1>
+<div class="alert alert-warning">¿Está seguro de eliminar este registro? Esta acción no se puede deshacer.</div>
+<div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Tipo de documento</dt>
+            <dd class="col-sm-8">@Model.tipoDocumento?.descripcion</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.numeroDocumento)</dt>
+            <dd class="col-sm-8">@Model.numeroDocumento</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.nombres)</dt>
+            <dd class="col-sm-8">@Model.nombres</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.apellidos)</dt>
+            <dd class="col-sm-8">@Model.apellidos</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.fechaNacimiento)</dt>
+            <dd class="col-sm-8">@Model.fechaNacimiento?.ToString("dd/MM/yyyy")</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.correo)</dt>
+            <dd class="col-sm-8">@Model.correo</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.telefono)</dt>
+            <dd class="col-sm-8">@Model.telefono</dd>
+        </dl>
+    </div>
+</div>
+<form asp-action="Delete" asp-route-id="@Model._id" method="post" class="d-flex gap-2">
+    <button type="submit" class="btn btn-danger">Eliminar</button>
+    <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+</form>

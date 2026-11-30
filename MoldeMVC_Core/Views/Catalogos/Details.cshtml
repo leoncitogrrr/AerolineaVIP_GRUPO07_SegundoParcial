@@ -1,0 +1,24 @@
+@model Catalogo
+@{
+    ViewData["Title"] = "Detalle de catálogo";
+}
+
+<h1 class="h3 mb-3">Detalle de catálogo</h1>
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.tipo)</dt>
+            <dd class="col-sm-8">@Model.tipo</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.codigo)</dt>
+            <dd class="col-sm-8">@Model.codigo</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.descripcion)</dt>
+            <dd class="col-sm-8">@Model.descripcion</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.activo)</dt>
+            <dd class="col-sm-8">@(Model.activo ? "Sí" : "No")</dd>
+        </dl>
+    </div>
+</div>
+<div class="mt-3 d-flex gap-2">
+    <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model._id">Editar</a>
+    <a class="btn btn-outline-secondary" asp-action="Index">Volver</a>
+</div>

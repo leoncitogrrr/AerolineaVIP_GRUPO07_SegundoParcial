@@ -1,0 +1,128 @@
+﻿@model List<Pasajero>
+@{
+    ViewData["Title"] = "Datos de los pasajeros";
+    ViewData.TemplateInfo.HtmlFieldPrefix = "pasajeros";     // los campos se envían como pasajeros[0].nombres, ...
+    var vuelo = (Vuelo)ViewBag.Vuelo;
+    var codigos = (List<string>)ViewBag.CodigosAsiento;
+    var origen = (Aeropuerto)ViewBag.AeropuertoOrigen;
+    var destino = (Aeropuerto)ViewBag.AeropuertoDestino;
+    int cantidad = Model.Count;
+    string urlAsientos = "/Reservas/SeleccionAsiento/" + vuelo._id + "?pasajeros=" + cantidad;
+}
+
+<h1 class="h3 mb-3">Datos de los pasajeros</h1>
+
+<partial name="_PasosCompra" model="2" />
+<partial name="_BarraVuelo" model="vuelo" />
+
+<p class="text-muted">Los campos marcados con * son obligatorios. El pasajero puede ser distinto del usuario que reserva.</p>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-8">
+        <form id="formPasajeros" asp-controller="Reservas" asp-action="Pasajeros" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                <div class="card shadow-sm border-0 mb-3 bloque-pasajero" data-indice="@i">
+                    <div class="card-header bg-white fw-bold">Pasajero @(i + 1) · Asiento @codigos[i]</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-5">
+                                <label asp-for="@Model[i].tipoDocumentoCodigo" class="form-label">Tipo de documento *</label>
+                                <select asp-for="@Model[i].tipoDocumentoCodigo" class="form-select tipo-doc" aria-required="true">
+                                    <option value="CEDULA">Cédula</option>
+                                    <option value="PASAPORTE">Pasaporte</option>
+                                </select>
+                                <span asp-validation-for="@Model[i].tipoDocumentoCodigo" class="text-danger small" role="alert"></span>
+                            </div>
+                            <div class="col-12 col-md-7">
+                                <label asp-for="@Model[i].numeroDocumento" class="form-label">Número de documento *</label>
+                                <input asp-for="@Model[i].numeroDocumento" class="form-control num-doc" autocomplete="off" aria-required="true" />
+                                <span asp-validation-for="@Model[i].numeroDocumento" class="text-danger small" role="alert"></span>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label asp-for="@Model[i].nombres" class="form-label">Nombres *</label>
+                                <input asp-for="@Model[i].nombres" class="form-control" aria-required="true" />
+                                <span asp-validation-for="@Model[i].nombres" class="text-danger small" role="alert"></span>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label asp-for="@Model[i].apellidos" class="form-label">Apellidos *</label>
+                                <input asp-for="@Model[i].apellidos" class="form-control" aria-required="true" />
+                                <span asp-validation-for="@Model[i].apellidos" class="text-danger small" role="alert"></span>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label asp-for="@Model[i].fechaNacimiento" class="form-label">Fecha de nacimiento</label>
+                                <input asp-for="@Model[i].fechaNacimiento" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                <span asp-validation-for="@Model[i].fechaNacimiento" class="text-danger small" role="alert"></span>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label asp-for="@Model[i].correo" class="form-label">Correo (opcional)</label>
+                                <input asp-for="@Model[i].correo" type="email" class="form-control" placeholder="correo@ejemplo.com" />
+                                <span asp-validation-for="@Model[i].correo" class="text-danger small" role="alert"></span>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label asp-for="@Model[i].telefono" class="form-label">Teléfono (opcional)</label>
+                                <input asp-for="@Model[i].telefono" class="form-control" placeholder="0990000000" />
+                                <span asp-validation-for="@Model[i].telefono" class="text-danger small" role="alert"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" id="btnContinuar" class="btn btn-primary">Continuar</button>
+                <a class="btn btn-outline-secondary" href="@urlAsientos">Regresar a asientos</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="card shadow-sm border-0 card-ruta">
+            <div class="card-body">
+                <h2 class="h5 fw-bold">Resumen</h2>
+                <dl class="row mb-0">
+                    <dt class="col-5">Ruta</dt>
+                    <dd class="col-7 text-end">@origen.localidad → @destino.localidad</dd>
+                    <dt class="col-5">Fecha</dt>
+                    <dd class="col-7 text-end">@vuelo.fecha.ToString("dd/MM/yyyy")</dd>
+                    <dt class="col-5">Pasajeros</dt>
+                    <dd class="col-7 text-end">@cantidad</dd>
+                    <dt class="col-5">Asientos</dt>
+                    <dd class="col-7 text-end">@string.Join(", ", codigos)</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            // Máscara según el tipo de documento: cédula = 10 dígitos; pasaporte = 5-20 alfanuméricos
+            function ajustar($bloque, limpiar) {
+                var tipo = $bloque.find(".tipo-doc").val();
+                var $num = $bloque.find(".num-doc");
+                if (tipo === "CEDULA") {
+                    $num.attr({ maxlength: 10, inputmode: "numeric", placeholder: "10 dígitos" });
+                    if (limpiar) $num.val($num.val().replace(/\D/g, "").substring(0, 10));
+                } else {
+                    $num.attr({ maxlength: 20, inputmode: "text", placeholder: "5 a 20 caracteres" });
+                }
+            }
+            $(".bloque-pasajero").each(function () { ajustar($(this), false); });
+            $(".tipo-doc").on("change", function () { ajustar($(this).closest(".bloque-pasajero"), true); });
+            $(".num-doc").on("input", function () {
+                var tipo = $(this).closest(".bloque-pasajero").find(".tipo-doc").val();
+                $(this).val(tipo === "CEDULA" ? $(this).val().replace(/\D/g, "") : $(this).val().replace(/[^A-Za-z0-9]/g, "").toUpperCase());
+            });
+
+            // Estado de carga y no repetir el envío
+            $("#formPasajeros").on("submit", function () {
+                if ($(this).valid()) $("#btnContinuar").prop("disabled", true).text("Guardando…");
+            });
+        });
+    </script>
+}

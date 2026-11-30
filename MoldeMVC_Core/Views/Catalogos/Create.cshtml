@@ -1,0 +1,52 @@
+@model Catalogo
+@{
+    ViewData["Title"] = "Crear catálogo";
+}
+
+<h1 class="h3 mb-3">Crear catálogo</h1>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <form asp-action="Create" method="post" novalidate>
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label asp-for="tipo" class="form-label"></label>
+                        <input asp-for="tipo" type="text" class="form-control" />
+                        <span asp-validation-for="tipo" class="text-danger small" role="alert"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="codigo" class="form-label"></label>
+                        <input asp-for="codigo" type="text" class="form-control" />
+                        <span asp-validation-for="codigo" class="text-danger small" role="alert"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="descripcion" class="form-label"></label>
+                        <input asp-for="descripcion" type="text" class="form-control" />
+                        <span asp-validation-for="descripcion" class="text-danger small" role="alert"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <div class="form-check mt-4">
+                            <input asp-for="activo" class="form-check-input" />
+                            <label asp-for="activo" class="form-check-label"></label>
+                        </div>
+                    </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary" id="btnGuardar">Guardar</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            $("form").on("submit", function () {
+                if ($(this).valid()) $("#btnGuardar").prop("disabled", true).text("Guardando…");
+            });
+        });
+    </script>
+}

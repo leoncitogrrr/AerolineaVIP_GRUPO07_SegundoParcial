@@ -1,0 +1,20 @@
+@{
+    ViewData["Title"] = "Crear rol";
+}
+
+<h1 class="h3 mb-3">Crear rol</h1>
+
+<form asp-action="Create" method="post" class="col-12 col-md-6">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3">
+        <label class="form-label" for="nombre">Nombre del rol</label>
+        <input class="form-control" id="nombre" name="nombre" maxlength="50" />
+        <span class="text-danger" data-valmsg-for="nombre" data-valmsg-replace="true">@Html.ValidationMessage("nombre")</span>
+    </div>
+    <button class="btn btn-primary">Guardar</button>
+    <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+</form>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

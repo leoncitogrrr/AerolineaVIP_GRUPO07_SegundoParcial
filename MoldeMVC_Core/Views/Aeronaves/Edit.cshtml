@@ -1,0 +1,62 @@
+@model Aeronave
+@{
+    ViewData["Title"] = "Editar aeronave";
+    long proximos = (long)ViewBag.Proximos;
+}
+
+<h1 class="h3 mb-3">Editar @Model.matricula</h1>
+
+@if (proximos > 0)
+{
+    <div class="alert alert-warning">La aeronave tiene @proximos vuelos asignados próximamente. Revise la programación antes de marcarla como no disponible.</div>
+}
+
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <form asp-action="Edit" asp-route-id="@Model._id" method="post" id="formAeronave" novalidate>
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <label for="matricula" class="form-label">Matrícula / identificador *</label>
+                    <input id="matricula" name="matricula" class="form-control" maxlength="15" value="@Model.matricula" required />
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label">Modelo</label>
+                    <input class="form-control" value="@Model.modelo.fabricante @Model.modelo.nombre" disabled />
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label">Capacidad</label>
+                    <input class="form-control" value="@Model.modelo.capacidadAsientos" disabled />
+                </div>
+                <div class="col-12 col-md-6">
+                    <label for="estado" class="form-label">Estado operativo *</label>
+                    <select id="estado" name="estado" class="form-select" required>
+                        <option value="DISPONIBLE" selected="@(Model.estado == "DISPONIBLE")">Disponible</option>
+                        <option value="NO_DISPONIBLE" selected="@(Model.estado == "NO_DISPONIBLE")">No disponible</option>
+                    </select>
+                </div>
+            </div>
+            <div id="errCliente" class="text-danger small mt-2" role="alert"></div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary" id="btnGuardar">Guardar</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            $("#formAeronave").on("submit", function (e) {
+                var m = $("#matricula").val().trim();
+                if (m.length < 1 || m.length > 15) {
+                    $("#errCliente").text("La matrícula debe tener entre 1 y 15 caracteres.");
+                    e.preventDefault();
+                    return;
+                }
+                $("#btnGuardar").prop("disabled", true).text("Guardando…");
+            });
+        });
+    </script>
+}

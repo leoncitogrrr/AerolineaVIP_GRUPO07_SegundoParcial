@@ -1,0 +1,24 @@
+## Credenciales locales (NO subir a GitHub)
+appsettings.Development.json
+secrets.json
+
+## Visual Studio
+.vs/
+*.user
+*.suo
+*.userprefs
+
+## Compilación
+[Bb]in/
+[Oo]bj/
+publish/
+*.log
+
+## NuGet
+packages/
+*.nupkg
+
+## Otros
+.vscode/
+.idea/
+Thumbs.db

@@ -1,0 +1,104 @@
+@using MoldeMVC_Core.Servicios
+@{
+    ViewData["Title"] = "Dashboard";
+    var porEstado = (Dictionary<string, long>)ViewBag.ReservasPorEstado;
+    decimal ventas = (decimal)ViewBag.VentasTotal;
+    int pagadas = (int)ViewBag.Pagadas;
+    long aprobados = (long)ViewBag.PagosAprobados;
+    long rechazados = (long)ViewBag.PagosRechazados;
+    var ingresos = (List<KeyValuePair<string, decimal>>)ViewBag.IngresosPorRuta;
+    var ocupacion = (List<KeyValuePair<string, int>>)ViewBag.OcupacionProxima;
+    var porDia = (List<KeyValuePair<string, int>>)ViewBag.ReservasPorDia;
+    long pasajeros = (long)ViewBag.Pasajeros;
+    decimal maxIngreso = ingresos.Count == 0 ? 1 : ingresos.Max(k => k.Value);
+    int maxDia = Math.Max(porDia.Count == 0 ? 1 : porDia.Max(k => k.Value), 1);
+    long totalReservas = porEstado.Values.Sum();
+    string Clase(string e) => e switch { "CONFIRMADA" => "bg-success", "PENDIENTE" => "bg-warning", "CANCELADA" => "bg-secondary", _ => "bg-danger" };
+}
+
+<h1 class="h3 mb-1">Dashboard</h1>
+<p class="text-muted">Indicadores calculados al @DateTime.Now.ToString("dd/MM/yyyy HH:mm"). Los pagos son simulados.</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="card shadow-sm border-0"><div class="card-body"><div class="text-muted small">Ventas (compras pagadas)</div><div class="h3 mb-0">@PoliticasAerolinea.Dinero(ventas)</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card shadow-sm border-0"><div class="card-body"><div class="text-muted small">Compras pagadas</div><div class="h3 mb-0">@pagadas</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card shadow-sm border-0"><div class="card-body"><div class="text-muted small">Pasajeros confirmados</div><div class="h3 mb-0">@pasajeros</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card shadow-sm border-0"><div class="card-body"><div class="text-muted small">Pagos aprobados / rechazados</div><div class="h3 mb-0">@aprobados / @rechazados</div></div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-bold">Reservas por estado (@totalReservas)</div>
+            <div class="card-body">
+                @foreach (var kv in porEstado.OrderByDescending(k => k.Value))
+                {
+                    int pct = totalReservas == 0 ? 0 : (int)Math.Round(100.0 * kv.Value / totalReservas);
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small"><span>@kv.Key</span><span>@kv.Value (@pct %)</span></div>
+                        <div class="progress" role="progressbar" aria-label="@kv.Key" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar @Clase(kv.Key)" style="width: @(pct)%"></div></div>
+                    </div>
+                }
+                @if (porEstado.Count == 0) { <span class="text-muted">Sin reservas.</span> }
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-bold">Ingresos por ruta (confirmados)</div>
+            <div class="card-body">
+                @foreach (var kv in ingresos)
+                {
+                    int pct = (int)Math.Round(100m * kv.Value / maxIngreso);
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small"><span>@kv.Key</span><span>@PoliticasAerolinea.Dinero(kv.Value)</span></div>
+                        <div class="progress" role="progressbar" aria-label="@kv.Key" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: @(pct)%"></div></div>
+                    </div>
+                }
+                @if (ingresos.Count == 0) { <span class="text-muted">Sin ingresos.</span> }
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-bold">Ocupación de los próximos vuelos</div>
+            <div class="card-body">
+                @foreach (var kv in ocupacion)
+                {
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small"><span>@kv.Key</span><span>@kv.Value %</span></div>
+                        <div class="progress" role="progressbar" aria-label="@kv.Key" aria-valuenow="@kv.Value" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-info" style="width: @(kv.Value)%"></div></div>
+                    </div>
+                }
+                @if (ocupacion.Count == 0) { <span class="text-muted">No hay vuelos próximos con aeronave.</span> }
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-bold">Reservas creadas (últimos 7 días)</div>
+            <div class="card-body">
+                <div class="d-flex align-items-end gap-2" style="height: 140px;">
+                    @foreach (var kv in porDia)
+                    {
+                        int alto = (int)Math.Round(120.0 * kv.Value / maxDia);
+                        <div class="flex-fill text-center small">
+                            <div>@kv.Value</div>
+                            <div class="bg-primary rounded-top" style="height: @(Math.Max(alto, 2))px"></div>
+                            <div class="text-muted">@kv.Key</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h5 mt-4">Accesos rápidos</h2>
+<div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-primary" href="/Admin">Panel de accesos</a>
+    <a class="btn btn-outline-primary" href="/VuelosAdmin">Vuelos</a>
+    <a class="btn btn-outline-primary" href="/Aeronaves">Aeronaves</a>
+    <a class="btn btn-outline-primary" href="/Admin/Gestion">Gestión</a>
+    <a class="btn btn-outline-primary" href="/Admin/Reportes">Reportes</a>
+</div>

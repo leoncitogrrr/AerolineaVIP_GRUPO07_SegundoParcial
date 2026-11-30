@@ -1,0 +1,30 @@
+@model Pasajero
+@{
+    ViewData["Title"] = "Detalle de pasajero";
+}
+
+<h1 class="h3 mb-3">Detalle de pasajero</h1>
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Tipo de documento</dt>
+            <dd class="col-sm-8">@Model.tipoDocumento?.descripcion</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.numeroDocumento)</dt>
+            <dd class="col-sm-8">@Model.numeroDocumento</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.nombres)</dt>
+            <dd class="col-sm-8">@Model.nombres</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.apellidos)</dt>
+            <dd class="col-sm-8">@Model.apellidos</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.fechaNacimiento)</dt>
+            <dd class="col-sm-8">@Model.fechaNacimiento?.ToString("dd/MM/yyyy")</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.correo)</dt>
+            <dd class="col-sm-8">@Model.correo</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.telefono)</dt>
+            <dd class="col-sm-8">@Model.telefono</dd>
+        </dl>
+    </div>
+</div>
+<div class="mt-3 d-flex gap-2">
+    <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model._id">Editar</a>
+    <a class="btn btn-outline-secondary" asp-action="Index">Volver</a>
+</div>

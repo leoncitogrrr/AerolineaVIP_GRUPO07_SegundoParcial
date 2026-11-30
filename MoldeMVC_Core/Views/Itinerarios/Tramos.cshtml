@@ -1,0 +1,62 @@
+@model Itinerario
+@{
+    ViewData["Title"] = "Tramos del itinerario";
+    var tramos = Model.tramos.OrderBy(t => t.orden).ToList();
+    var vuelos = (Dictionary<string, Vuelo>)ViewBag.VuelosDic;
+    var disponibles = (List<Vuelo>)ViewBag.Disponibles;
+    string Texto(Vuelo v)
+    {
+        return v.Codigo + " · " + v.ruta.origen.codigoIATA + " → " + v.ruta.destino.codigoIATA + " · " + v.fecha.ToString("dd/MM/yyyy") + " " + v.frecuencia.horaSalida.Substring(0, 5);
+    }
+}
+
+<h1 class="h3 mb-1">@Model.nombre</h1>
+<p class="text-muted">@Model.referencia · @Model.estado</p>
+
+<div class="card shadow-sm border-0 mb-3">
+    <div class="card-header bg-white fw-bold">Tramos en orden</div>
+    @if (tramos.Count == 0)
+    {
+        <div class="card-body text-muted">Aún no tiene tramos.</div>
+    }
+    else
+    {
+        <ul class="list-group list-group-flush">
+            @foreach (var t in tramos)
+            {
+                <li class="list-group-item"><span class="badge bg-primary me-2">@t.orden</span>@Texto(vuelos[t.vueloId])</li>
+            }
+        </ul>
+    }
+</div>
+
+<div class="card shadow-sm border-0 mb-3">
+    <div class="card-header bg-white fw-bold">Agregar tramo</div>
+    <div class="card-body">
+        <form asp-action="AgregarTramo" method="post" class="row g-3">
+            <input type="hidden" name="id" value="@Model._id" />
+            <div class="col-12 col-md-9">
+                <label for="vueloId" class="form-label">Vuelo *</label>
+                <select id="vueloId" name="vueloId" class="form-select" required>
+                    <option value="">Seleccione un vuelo…</option>
+                    @foreach (var v in disponibles)
+                    {
+                        <option value="@v._id">@Texto(v)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-3 align-self-end"><button type="submit" class="btn btn-primary w-100">Agregar</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="d-flex gap-2">
+    @if (tramos.Count > 0)
+    {
+        <form asp-action="QuitarTramo" method="post" onsubmit="return confirm('¿Quitar el último tramo?');">
+            <input type="hidden" name="id" value="@Model._id" />
+            <button type="submit" class="btn btn-outline-danger">Quitar último tramo</button>
+        </form>
+    }
+    <a class="btn btn-outline-secondary" asp-action="Index">Volver</a>
+</div>

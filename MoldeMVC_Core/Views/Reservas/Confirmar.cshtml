@@ -1,0 +1,89 @@
+@using MoldeMVC_Core.Servicios
+@model Vuelo
+@{
+    ViewData["Title"] = "Confirmar reserva";
+    var pasajeros = (List<Pasajero>)ViewBag.ListaPasajeros;
+    var codigos = (List<string>)ViewBag.CodigosAsiento;
+    decimal tarifa = (decimal)ViewBag.Tarifa;
+    decimal subtotal = (decimal)ViewBag.Subtotal;
+    decimal iva = (decimal)ViewBag.Iva;
+    decimal total = (decimal)ViewBag.Total;
+    string urlPasajeros = "/Reservas/Pasajeros";
+}
+
+<h1 class="h3 mb-3">Confirmar la reserva</h1>
+
+<partial name="_PasosCompra" model="3" />
+<partial name="_BarraVuelo" model="Model" />
+
+<div class="row g-3">
+    <div class="col-12 col-lg-8">
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white fw-bold">Pasajeros y asientos</div>
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead><tr><th>#</th><th>Pasajero</th><th>Documento</th><th>Asiento</th><th class="text-end">Importe</th></tr></thead>
+                    <tbody>
+                        @for (int i = 0; i < pasajeros.Count; i++)
+                        {
+                            <tr>
+                                <td>@(i + 1)</td>
+                                <td>@pasajeros[i].nombres @pasajeros[i].apellidos</td>
+                                <td>@pasajeros[i].tipoDocumentoCodigo · @pasajeros[i].numeroDocumento</td>
+                                <td><span class="badge bg-primary">@codigos[i]</span></td>
+                                <td class="text-end">@PoliticasAerolinea.Dinero(tarifa)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <form id="formConfirmar" asp-controller="Reservas" asp-action="Confirmar" method="post">
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="aceptaCondiciones" name="aceptaCondiciones" value="true" />
+                <label class="form-check-label" for="aceptaCondiciones">
+                    Acepto las condiciones: la reserva se retiene <strong>24 horas</strong> (nunca más allá de la salida) y se cancela sola si no se paga.
+                    Reembolsos: 100 % con 48 h o más, 50 % entre 24 y 48 h, sin reembolso con menos de 24 h.
+                </label>
+                <div id="errCondiciones" class="text-danger small d-none" role="alert">Debe aceptar las condiciones para continuar.</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" id="btnConfirmar" class="btn btn-primary">Confirmar reserva y pagar</button>
+                <a class="btn btn-outline-secondary" href="@urlPasajeros">Regresar</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="card shadow-sm border-0 card-ruta">
+            <div class="card-body">
+                <h2 class="h5 fw-bold">Resumen del pago</h2>
+                <dl class="row mb-0">
+                    <dt class="col-6">Pasajeros</dt><dd class="col-6 text-end">@pasajeros.Count</dd>
+                    <dt class="col-6">Subtotal</dt><dd class="col-6 text-end">@PoliticasAerolinea.Dinero(subtotal)</dd>
+                    <dt class="col-6">IVA 15 %</dt><dd class="col-6 text-end">@PoliticasAerolinea.Dinero(iva)</dd>
+                    <dt class="col-6 fs-5">Total</dt><dd class="col-6 text-end fs-5 fw-bold">@PoliticasAerolinea.Dinero(total)</dd>
+                </dl>
+                <p class="small text-muted mt-2 mb-0">Pago simulado: no se realizan cobros reales.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            // Validación de cliente (el servidor la repite) y bloqueo del doble clic
+            $("#formConfirmar").on("submit", function (e) {
+                if (!$("#aceptaCondiciones").is(":checked")) {
+                    e.preventDefault();
+                    $("#errCondiciones").removeClass("d-none");
+                    return;
+                }
+                $("#btnConfirmar").prop("disabled", true).text("Creando reserva…");
+            });
+        });
+    </script>
+}

@@ -1,0 +1,87 @@
+@model List<Microsoft.AspNetCore.Identity.IdentityUser>
+@{
+    ViewData["Title"] = "Gestión de roles";
+    var roles = (Dictionary<string, IList<string>>)ViewBag.RolesUsuario;
+    var gestionables = (string[])ViewBag.Gestionables;
+    string yoId = (string)ViewBag.YoId;
+    string rolSel = (string)ViewBag.Rol;
+    bool esSuper = User.IsInRole(RolesSistema.Superusuario);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Gestión de roles y usuarios</h1>
+    <a class="btn btn-primary" asp-action="Create">Crear usuario</a>
+</div>
+
+@if (!esSuper)
+{
+    <div class="alert alert-info small">Como Administrador solo puede gestionar los roles Counter y Pasajero de otras personas. Los roles elevados los asigna el SuperUsuario.</div>
+}
+
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-12 col-md-5">
+        <label for="buscar" class="form-label">Buscar</label>
+        <input id="buscar" name="buscar" class="form-control" value="@ViewBag.Buscar" placeholder="usuario o correo…" />
+    </div>
+    <div class="col-12 col-md-3">
+        <label for="rol" class="form-label">Rol</label>
+        <select id="rol" name="rol" class="form-select">
+            <option value="">Todos</option>
+            @foreach (var r in RolesSistema.Todos)
+            {
+                <option value="@r" selected="@(r == rolSel)">@r</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto align-self-end"><button class="btn btn-outline-primary" type="submit">Consultar</button></div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">No se encontraron registros.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Usuario</th><th>Correo</th><th>Roles</th><th>Cambiar rol</th></tr></thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    var rolesU = roles[u.Id];
+                    <tr>
+                        <td>@(u.UserName + (u.Id == yoId ? " (usted)" : ""))</td>
+                        <td>@u.Email</td>
+                        <td>
+                            @foreach (var r in rolesU)
+                            {
+                                <span class="badge bg-dark me-1">@r</span>
+                            }
+                            @if (rolesU.Count == 0) { <span class="text-muted small">Sin rol</span> }
+                        </td>
+                        <td>
+                            @if (u.Id == yoId)
+                            {
+                                <span class="text-muted small">No puede cambiar sus propios roles</span>
+                            }
+                            else
+                            {
+                                <form asp-action="Asignar" method="post" class="d-flex gap-1">
+                                    <input type="hidden" name="userId" value="@u.Id" />
+                                    <select name="rol" class="form-select form-select-sm" style="max-width: 160px;" aria-label="Rol">
+                                        @foreach (var r in gestionables)
+                                        {
+                                            <option value="@r">@r</option>
+                                        }
+                                    </select>
+                                    <button type="submit" name="accion" value="agregar" class="btn btn-sm btn-primary">Asignar</button>
+                                    <button type="submit" name="accion" value="quitar" class="btn btn-sm btn-outline-danger">Quitar</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

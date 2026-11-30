@@ -1,0 +1,53 @@
+@{
+    ViewData["Title"] = "Panel de accesos";
+    long vuelosHoy = (long)ViewBag.VuelosHoy;
+    long pendientes = (long)ViewBag.ReservasPendientes;
+    long sinAeronave = (long)ViewBag.SinAeronave;
+    bool esSuper = User.IsInRole(RolesSistema.Superusuario);
+}
+
+<h1 class="h3 mb-1">Panel de accesos</h1>
+<p class="text-muted">Bienvenido, @User.Identity?.Name. Acceda a los módulos administrativos según su rol.</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4"><div class="card shadow-sm border-0"><div class="card-body"><div class="text-muted small">Vuelos de hoy</div><div class="display-6">@vuelosHoy</div></div></div></div>
+    <div class="col-12 col-md-4"><div class="card shadow-sm border-0"><div class="card-body"><div class="text-muted small">Reservas pendientes de pago</div><div class="display-6">@pendientes</div></div></div></div>
+    <div class="col-12 col-md-4">
+        <div class="card shadow-sm border-0 @(sinAeronave > 0 ? "border border-warning" : "")"><div class="card-body"><div class="text-muted small">Vuelos futuros sin aeronave</div><div class="display-6">@sinAeronave</div>
+            @if (sinAeronave > 0) { <a href="/VuelosAdmin" class="small">Asignar aeronaves</a> }
+        </div></div>
+    </div>
+</div>
+
+<div class="row g-3">
+    @{
+        var accesos = new List<(string Titulo, string Texto, string Url)>
+        {
+            ("Dashboard", "Indicadores de ventas, reservas y ocupación.", "/Dashboard"),
+            ("Vuelos", "Programación, generación y conflictos de aeronave.", "/VuelosAdmin"),
+            ("Aeronaves", "Flota, estado operativo y distribución de asientos.", "/Aeronaves"),
+            ("Rutas y frecuencias", "Rutas, tarifas y frecuencias semanales.", "/Rutas"),
+            ("Aeropuertos", "Catálogo de aeropuertos.", "/Aeropuertos"),
+            ("Itinerarios", "Itinerarios y sus tramos.", "/Itinerarios"),
+            ("Pasajeros", "Consulta y mantenimiento de pasajeros.", "/Pasajeros"),
+            ("Usuarios, pasajeros y reservas", "Gestión, historial y cancelaciones.", "/Admin/Gestion"),
+            ("Gestión de roles", "Asignar roles y crear usuarios internos.", "/Usuarios"),
+            ("Reportes", "Ocupación, reservas y pagos simulados.", "/Admin/Reportes"),
+            ("Probar conexión", "Estado de SQL Server y MongoDB.", "/Conexion")
+        };
+        if (esSuper) { accesos.Add(("Catálogos", "Tablas de apoyo del sistema.", "/Catalogos")); }
+    }
+    @foreach (var a in accesos)
+    {
+        <div class="col-12 col-md-6 col-lg-4">
+            <a href="@a.Url" class="text-decoration-none text-reset">
+                <div class="card h-100 shadow-sm border-0 card-ruta">
+                    <div class="card-body">
+                        <h2 class="h5 fw-bold">@a.Titulo</h2>
+                        <p class="mb-0 text-muted">@a.Texto</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+    }
+</div>

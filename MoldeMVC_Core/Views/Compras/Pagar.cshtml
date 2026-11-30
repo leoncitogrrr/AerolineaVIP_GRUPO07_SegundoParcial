@@ -1,0 +1,141 @@
+@using MoldeMVC_Core.Servicios
+@model Reserva
+@{
+    ViewData["Title"] = "Pago de la reserva";
+    var asignaciones = (Dictionary<string, List<Asignacion>>)ViewBag.Asignaciones;
+    var compras = (Dictionary<string, Compra>)ViewBag.Compras;
+    var metodos = (List<Catalogo>)ViewBag.Metodos;
+    var marcas = (List<Catalogo>)ViewBag.Marcas;
+    var asig = asignaciones.GetValueOrDefault(Model._id) ?? new List<Asignacion>();
+    var compra = compras[Model._id];
+    var (subtotal, iva) = PoliticasAerolinea.SepararIva(compra.importe);
+    string metodoSel = (string?)ViewBag.MetodoPago ?? "TARJETA_CREDITO";
+    string marcaSel = (string?)ViewBag.MarcaTarjeta ?? "";
+    string titular = (string?)ViewBag.NombreTitular ?? "";
+}
+
+<h1 class="h3 mb-3">Pago de la reserva @Model.codigoReserva</h1>
+<partial name="_PasosCompra" model="4" />
+
+<div class="alert alert-info">
+    <strong>Pago simulado:</strong> no se realizan cobros reales. Una tarjeta que termina en <strong>0000</strong> será rechazada para probar el error.
+    Esta reserva vence el <strong>@Model.fechaExpiracion?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</strong>.
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-8">
+        <form id="formPago" asp-controller="Compras" asp-action="Pagar" asp-route-id="@Model._id" method="post" novalidate autocomplete="off">
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white fw-bold">Datos de la tarjeta</div>
+                <div class="card-body row g-3">
+                    <div class="col-12 col-md-6">
+                        <label for="metodoPago" class="form-label">Método de pago *</label>
+                        <select id="metodoPago" name="metodoPago" class="form-select" required>
+                            @foreach (var m in metodos)
+                            {
+                                <option value="@m.codigo" selected="@(m.codigo == metodoSel)">@m.descripcion</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="marcaTarjeta" class="form-label">Marca *</label>
+                        <select id="marcaTarjeta" name="marcaTarjeta" class="form-select" required>
+                            <option value="">Seleccione…</option>
+                            @foreach (var m in marcas)
+                            {
+                                <option value="@m.codigo" selected="@(m.codigo == marcaSel)">@m.descripcion</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-8">
+                        <label for="numeroTarjeta" class="form-label">Número de tarjeta *</label>
+                        <input id="numeroTarjeta" name="numeroTarjeta" class="form-control" inputmode="numeric" maxlength="23" placeholder="4111 1111 1111 1111" required />
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label for="vencimiento" class="form-label">Vence *</label>
+                        <input id="vencimiento" name="vencimiento" class="form-control" maxlength="5" placeholder="MM/AA" required />
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label for="cvv" class="form-label">CVV *</label>
+                        <input id="cvv" name="cvv" type="password" class="form-control" inputmode="numeric" maxlength="4" required />
+                    </div>
+                    <div class="col-12">
+                        <label for="nombreTitular" class="form-label">Nombre del titular *</label>
+                        <input id="nombreTitular" name="nombreTitular" class="form-control" value="@titular" maxlength="60" required />
+                    </div>
+                </div>
+            </div>
+            <div id="errCliente" class="text-danger small mb-2" role="alert"></div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" id="btnRevisar" class="btn btn-primary">Pagar @PoliticasAerolinea.Dinero(compra.importe)</button>
+                <a class="btn btn-outline-secondary" href="/Reservas/Gestionar/@Model._id">Volver a la reserva</a>
+            </div>
+
+            <div class="modal fade" id="modalPago" tabindex="-1" aria-labelledby="tituloPago" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h2 class="modal-title h5" id="tituloPago">Confirmar pago simulado</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                        </div>
+                        <div class="modal-body">Se procesará un pago simulado de <strong>@PoliticasAerolinea.Dinero(compra.importe)</strong>. ¿Desea continuar?</div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Revisar datos</button>
+                            <button type="submit" id="btnPagar" class="btn btn-primary">Sí, pagar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="card shadow-sm border-0 card-ruta">
+            <div class="card-body">
+                <h2 class="h5 fw-bold">Resumen</h2>
+                <dl class="row mb-0">
+                    <dt class="col-6">Pasajeros</dt><dd class="col-6 text-end">@asig.Count</dd>
+                    <dt class="col-6">Subtotal</dt><dd class="col-6 text-end">@PoliticasAerolinea.Dinero(subtotal)</dd>
+                    <dt class="col-6">IVA 15 %</dt><dd class="col-6 text-end">@PoliticasAerolinea.Dinero(iva)</dd>
+                    <dt class="col-6 fs-5">Total</dt><dd class="col-6 text-end fs-5 fw-bold">@PoliticasAerolinea.Dinero(compra.importe)</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            // Formato del número (grupos de 4) y de la fecha de vencimiento
+            $("#numeroTarjeta").on("input", function () {
+                var d = $(this).val().replace(/\D/g, "").substring(0, 19);
+                $(this).val(d.replace(/(.{4})/g, "$1 ").trim());
+            });
+            $("#vencimiento").on("input", function () {
+                var d = $(this).val().replace(/\D/g, "").substring(0, 4);
+                $(this).val(d.length > 2 ? d.substring(0, 2) + "/" + d.substring(2) : d);
+            });
+            $("#cvv").on("input", function () { $(this).val($(this).val().replace(/\D/g, "")); });
+
+            // Validación de cliente (el servidor la repite) antes de abrir el modal
+            $("#btnRevisar").on("click", function () {
+                var num = $("#numeroTarjeta").val().replace(/\D/g, "");
+                var err = [];
+                if (!$("#marcaTarjeta").val()) err.push("Seleccione la marca de la tarjeta.");
+                if (num.length < 13 || num.length > 19) err.push("El número de tarjeta debe tener entre 13 y 19 dígitos.");
+                if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test($("#vencimiento").val())) err.push("El vencimiento debe tener el formato MM/AA.");
+                if (!/^\d{3,4}$/.test($("#cvv").val())) err.push("El CVV debe tener 3 o 4 dígitos.");
+                if ($("#nombreTitular").val().trim().length < 3) err.push("Ingrese el nombre del titular.");
+                $("#errCliente").html(err.join("<br>"));
+                if (err.length === 0) new bootstrap.Modal(document.getElementById("modalPago")).show();
+            });
+
+            // Estado de carga y no repetir el envío
+            $("#formPago").on("submit", function () {
+                $("#btnPagar").prop("disabled", true).text("Procesando…");
+            });
+        });
+    </script>
+}

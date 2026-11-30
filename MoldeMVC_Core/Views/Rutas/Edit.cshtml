@@ -1,0 +1,30 @@
+@model Ruta
+@{
+    ViewData["Title"] = "Editar ruta";
+    var aeropuertos = (Dictionary<string, Aeropuerto>)ViewBag.AeropuertosDic;
+}
+
+<h1 class="h3 mb-3">Editar ruta @aeropuertos[Model.aeropuertoOrigenId].codigoIATA → @aeropuertos[Model.aeropuertoDestinoId].codigoIATA</h1>
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <form asp-action="Edit" asp-route-id="@Model._id" method="post" novalidate>
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <label for="tarifaReferencial" class="form-label">Tarifa referencial (USD) *</label>
+                    <input id="tarifaReferencial" name="tarifaReferencial" type="number" step="0.01" min="0.01" class="form-control" value="@Model.tarifaReferencial.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                </div>
+                <div class="col-12 col-md-6">
+                    <div class="form-check mt-4">
+                        <input type="checkbox" id="activa" name="activa" value="true" class="form-check-input" checked="@Model.activa" />
+                        <label for="activa" class="form-check-label">Activa</label>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Guardar</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>

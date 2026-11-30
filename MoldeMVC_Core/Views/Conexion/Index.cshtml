@@ -1,0 +1,54 @@
+@{
+    ViewData["Title"] = "Probar conexión";
+    bool sqlOk = (bool)ViewBag.SqlOk;
+    bool mongoOk = (bool)ViewBag.MongoOk;
+    var colecciones = (List<KeyValuePair<string, long>>)ViewBag.Colecciones;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Probar conexión</h1>
+    <a class="btn btn-primary" href="/Conexion">Volver a probar</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-bold">SQL Server (Identity)</div>
+            <div class="card-body">
+                @if (sqlOk)
+                {
+                    <div class="alert alert-success mb-2">Conexión correcta a <strong>@ViewBag.BaseSql</strong>.</div>
+                    <p class="mb-0">Usuarios registrados: <strong>@ViewBag.Usuarios</strong></p>
+                }
+                else
+                {
+                    <div class="alert alert-danger mb-0">@ViewBag.SqlMensaje</div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-bold">MongoDB (datos operacionales)</div>
+            <div class="card-body">
+                @if (mongoOk)
+                {
+                    <div class="alert alert-success mb-2">Conexión correcta a <strong>@ViewBag.BaseMongo</strong>.</div>
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Colección</th><th class="text-end">Documentos</th></tr></thead>
+                        <tbody>
+                            @foreach (var c in colecciones)
+                            {
+                                <tr><td>@c.Key</td><td class="text-end">@c.Value</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <div class="alert alert-danger mb-0">@ViewBag.MongoMensaje</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,24 @@
+@model Aeropuerto
+@{
+    ViewData["Title"] = "Detalle de aeropuerto";
+}
+
+<h1 class="h3 mb-3">Detalle de aeropuerto</h1>
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.codigoIATA)</dt>
+            <dd class="col-sm-8">@Model.codigoIATA</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.nombre)</dt>
+            <dd class="col-sm-8">@Model.nombre</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.localidad)</dt>
+            <dd class="col-sm-8">@Model.localidad</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.activo)</dt>
+            <dd class="col-sm-8">@(Model.activo ? "Sí" : "No")</dd>
+        </dl>
+    </div>
+</div>
+<div class="mt-3 d-flex gap-2">
+    <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model._id">Editar</a>
+    <a class="btn btn-outline-secondary" asp-action="Index">Volver</a>
+</div>

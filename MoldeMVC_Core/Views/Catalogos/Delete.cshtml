@@ -1,0 +1,25 @@
+@model Catalogo
+@{
+    ViewData["Title"] = "Eliminar catálogo";
+}
+
+<h1 class="h3 mb-3">Eliminar catálogo</h1>
+<div class="alert alert-warning">¿Está seguro de eliminar este registro? Esta acción no se puede deshacer.</div>
+<div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.tipo)</dt>
+            <dd class="col-sm-8">@Model.tipo</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.codigo)</dt>
+            <dd class="col-sm-8">@Model.codigo</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.descripcion)</dt>
+            <dd class="col-sm-8">@Model.descripcion</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.activo)</dt>
+            <dd class="col-sm-8">@(Model.activo ? "Sí" : "No")</dd>
+        </dl>
+    </div>
+</div>
+<form asp-action="Delete" asp-route-id="@Model._id" method="post" class="d-flex gap-2">
+    <button type="submit" class="btn btn-danger">Eliminar</button>
+    <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+</form>

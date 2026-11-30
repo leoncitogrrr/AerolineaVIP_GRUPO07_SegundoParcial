@@ -1,0 +1,11 @@
+@model Asignacion
+@* Texto corto del vuelo de una asignación: VIP00031 · Quito → Manta · 12/10/2026 09:00. Usa los diccionarios del ViewData. *@
+@{
+    var vuelos = (Dictionary<string, Vuelo>)ViewBag.VuelosDic;
+    var rutas = (Dictionary<string, Ruta>)ViewBag.Rutas;
+    var aeropuertos = (Dictionary<string, Aeropuerto>)ViewBag.AeropuertosDic;
+    var v = vuelos[Model.vueloId];
+    var r = rutas[v.rutaId];
+    var f = r.frecuencias.First(x => x.idSql == v.frecuenciaId);
+}
+<span>@v.Codigo · @aeropuertos[r.aeropuertoOrigenId].codigoIATA → @aeropuertos[r.aeropuertoDestinoId].codigoIATA · @v.fecha.ToString("dd/MM/yyyy") @f.horaSalida.Substring(0, 5)</span>

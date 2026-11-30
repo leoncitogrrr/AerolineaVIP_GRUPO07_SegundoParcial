@@ -1,0 +1,48 @@
+@model Aeronave
+@{
+    ViewData["Title"] = "Aeronave " + Model.matricula;
+    var vuelos = (List<Vuelo>)ViewBag.Vuelos;
+    var rutas = (Dictionary<string, Ruta>)ViewBag.Rutas;
+    var aeropuertos = (Dictionary<string, Aeropuerto>)ViewBag.AeropuertosDic;
+}
+
+<h1 class="h3 mb-1">@Model.matricula · @Model.modelo.fabricante @Model.modelo.nombre</h1>
+<p class="text-muted">@Model.modelo.capacidadAsientos asientos · @Model.estado.Replace("_", " ")</p>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-7">
+        <h2 class="h5">Distribución de asientos (solo lectura)</h2>
+        <partial name="_MapaAsientos" model="Model.asientos" />
+    </div>
+    <div class="col-12 col-lg-5">
+        <h2 class="h5">Próximas asignaciones</h2>
+        @if (vuelos.Count == 0)
+        {
+            <div class="alert alert-info">La aeronave no tiene vuelos asignados.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>Vuelo</th><th>Fecha</th><th>Ruta</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        @foreach (var v in vuelos)
+                        {
+                            var r = rutas[v.rutaId];
+                            <tr>
+                                <td>@v.Codigo</td>
+                                <td>@v.fecha.ToString("dd/MM/yyyy")</td>
+                                <td>@aeropuertos[r.aeropuertoOrigenId].codigoIATA → @aeropuertos[r.aeropuertoDestinoId].codigoIATA</td>
+                                <td>@v.estado</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+<div class="mt-3 d-flex gap-2">
+    <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model._id">Modificar estado</a>
+    <a class="btn btn-outline-secondary" asp-action="Index">Volver</a>
+</div>

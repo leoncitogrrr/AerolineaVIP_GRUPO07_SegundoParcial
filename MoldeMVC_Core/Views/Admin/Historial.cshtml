@@ -1,0 +1,58 @@
+@using MoldeMVC_Core.Servicios
+@model List<Reserva>
+@{
+    ViewData["Title"] = "Historial";
+    var compras = (Dictionary<string, Compra>)ViewBag.Compras;
+    var pagos = (Dictionary<string, List<Pago>>)ViewBag.PagosPorCompra;
+    var asignaciones = (Dictionary<string, List<Asignacion>>)ViewBag.Asignaciones;
+    var pasajeros = (Dictionary<string, Pasajero>)ViewBag.PasajerosDic;
+    string usuario = (string)ViewBag.Usuario;
+}
+
+<h1 class="h3 mb-1">Historial @(string.IsNullOrEmpty(usuario) ? "" : "de " + usuario)</h1>
+<p class="text-muted">Reservas, compras y pagos relacionados (solo lectura). Por protección de datos solo se muestran los campos necesarios.</p>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">No se encontraron registros.</div>
+}
+@foreach (var r in Model)
+{
+    var compra = compras.GetValueOrDefault(r._id);
+    <div class="card shadow-sm border-0 mb-3">
+        <div class="card-header bg-white d-flex justify-content-between">
+            <strong>@r.codigoReserva</strong><span class="badge bg-dark">@r.estado</span>
+        </div>
+        <div class="card-body">
+            <p class="small text-muted mb-2">Creada @r.fechaCreacion.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · Compra: @(compra == null ? "—" : compra.estado + " · " + PoliticasAerolinea.Dinero(compra.importe))</p>
+            <div class="row">
+                <div class="col-12 col-lg-6">
+                    <h2 class="h6">Vuelos y pasajeros</h2>
+                    <ul class="small">
+                        @foreach (var a in asignaciones.GetValueOrDefault(r._id) ?? new List<Asignacion>())
+                        {
+                            <li><partial name="_FilaVuelo" model="a" /> · @pasajeros[a.pasajeroId].nombres @pasajeros[a.pasajeroId].apellidos (@a.estado)</li>
+                        }
+                    </ul>
+                </div>
+                <div class="col-12 col-lg-6">
+                    <h2 class="h6">Pagos</h2>
+                    @if (compra == null || !pagos.ContainsKey(compra._id))
+                    {
+                        <p class="small text-muted">Sin pagos registrados.</p>
+                    }
+                    else
+                    {
+                        <ul class="small">
+                            @foreach (var p in pagos[compra._id])
+                            {
+                                <li>@p.codigoOperacion · @p.estado · @PoliticasAerolinea.Dinero(p.importe) · @p.marcaTarjeta ···· @p.ultimosCuatroDigitos</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+<a class="btn btn-outline-secondary" href="/Admin/Gestion">Volver</a>

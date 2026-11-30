@@ -1,0 +1,62 @@
+﻿@model List<AsientoAeronave>
+@* Mapa de cabina del Embraer Phenom 300E (proa a la izquierda): lado derecho (D) arriba, izquierdo (I) abajo.
+   No existe el asiento 1I porque ahí está la puerta de acceso. Datos: ViewBag.Estados (número de asiento -> OCUPADO/RESERVADO). *@
+@{
+    bool seleccionable = ViewData["Seleccionable"] is bool b && b;
+    var estados = (Dictionary<int, string>)ViewData["Estados"]!;
+
+    // Posición de cada asiento en la cuadrícula (fila + lado)
+    var posiciones = new Dictionary<string, string>
+    {
+        ["1D"] = "grid-column: 2; grid-row: 1;",
+        ["2D"] = "grid-column: 3; grid-row: 1;",
+        ["3D"] = "grid-column: 5; grid-row: 1;",
+        ["4D"] = "grid-column: 6; grid-row: 1;",
+        ["2I"] = "grid-column: 3; grid-row: 3;",
+        ["3I"] = "grid-column: 5; grid-row: 3;",
+        ["4I"] = "grid-column: 6; grid-row: 3;"
+    };
+}
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <p class="small text-muted mb-2">◀ Proa (frente) · Embraer Phenom 300E · 7 asientos individuales</p>
+
+        <div class="cabina" role="group" aria-label="Mapa de asientos del vuelo">
+            <div class="zona" style="grid-column: 1; grid-row: 1 / 3;">Cabina de mando</div>
+            <div class="zona" style="grid-column: 4; grid-row: 1;">Mesa</div>
+            <div class="zona" style="grid-column: 4; grid-row: 3;">Mesa</div>
+            <div class="zona" style="grid-column: 7; grid-row: 1;">Baño</div>
+            <div class="zona" style="grid-column: 7; grid-row: 3;">Equipaje / servicio</div>
+            <div class="zona" style="grid-column: 1; grid-row: 3;">Puerta de acceso</div>
+            <div class="pasillo" style="grid-column: 2 / 7; grid-row: 2;">PASILLO</div>
+
+            @foreach (var a in Model.OrderBy(x => x.numeroAsiento))
+            {
+                string clave = a.fila + a.lado;
+                if (!posiciones.ContainsKey(clave)) { continue; }
+
+                string estado = estados.TryGetValue(a.numeroAsiento, out var e) ? e : "DISPONIBLE";
+                string css = estado == "DISPONIBLE" ? "asiento-disponible" : estado == "RESERVADO" ? "asiento-reservado" : "asiento-ocupado";
+                string texto = estado == "DISPONIBLE" ? "Disponible" : estado == "RESERVADO" ? "Reservado" : "Ocupado";
+                bool habilitado = seleccionable && estado == "DISPONIBLE";
+                string lado = a.lado == "D" ? "lado derecho" : "lado izquierdo";
+
+                <button type="button" class="asiento @css" style="@posiciones[clave]" disabled="@(!habilitado)"
+                        data-numero="@a.numeroAsiento" data-codigo="@a.codigo" data-estado="@estado"
+                        aria-pressed="false"
+                        aria-label="Asiento @a.codigo, @a.ubicacion, @lado, fila @a.fila, @texto.ToLower()">
+                    <strong>@a.codigo</strong>
+                    <small>@texto</small>
+                </button>
+            }
+        </div>
+
+        @* Leyenda: el estado también se escribe, no depende solo del color *@
+        <div class="leyenda small mt-3 d-flex flex-wrap gap-3">
+            <div><span class="muestra asiento-disponible"></span>Verde · Disponible (puede seleccionarse)</div>
+            <div><span class="muestra asiento-reservado"></span>Morado · Reservado (pendiente de pago)</div>
+            <div><span class="muestra asiento-ocupado"></span>Rojo · Ocupado (compra pagada)</div>
+        </div>
+    </div>
+</div>
