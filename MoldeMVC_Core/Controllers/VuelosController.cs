@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using MongoDB.Driver;
 using MoldeMVC_Core.Data;
 using MoldeMVC_Core.Models;
@@ -7,7 +8,8 @@ using MongoDB.Bson;
 
 namespace MoldeMVC_Core.Controllers
 {
-    // Pantallas 5 y 6 (y luego la 7): acceso PÚBLICO
+    // Pantallas 5 y 6 (y luego la 7): requieren iniciar sesión
+    [Authorize]
     public class VuelosController : Controller
     {
         private readonly ILogger<VuelosController> _logger;

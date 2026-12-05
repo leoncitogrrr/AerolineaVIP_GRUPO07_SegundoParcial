@@ -14,13 +14,17 @@ namespace MoldeMVC_Core.Controllers
     [AutorizarModulo("Rutas")]
     public class RutasController : Controller
     {
+        private readonly ServicioValidacionesMaestros _maestros;
         private readonly ILogger<RutasController> _logger;
         private readonly AerolineaMongoContext _context;
         private readonly ServicioReservas _servicio;
+        private readonly ServicioProgramacion _programacion;
         private readonly ServicioVuelos _vuelos;
 
-        public RutasController(ILogger<RutasController> logger, AerolineaMongoContext context, ServicioReservas servicio, ServicioVuelos vuelos)
+        public RutasController(ILogger<RutasController> logger, AerolineaMongoContext context, ServicioReservas servicio, ServicioVuelos vuelos, ServicioProgramacion programacion, ServicioValidacionesMaestros maestros)
         {
+            _maestros = maestros;
+            _programacion = programacion;
             _logger = logger;
             _context = context;
             _servicio = servicio;
@@ -188,24 +192,9 @@ namespace MoldeMVC_Core.Controllers
         {
             try
             {
-                var ruta = await BuscarAsync(id);
-                if (ruta == null) return NoEncontrada();
-
-                var formato = new Regex(@"^([01]\d|2[0-3]):[0-5]\d$");
-                if (diaSemana < 1 || diaSemana > 7) TempData["Error"] = "Seleccione un día de la semana.";
-                else if (!formato.IsMatch(horaSalida ?? "") || !formato.IsMatch(horaLlegada ?? "")) TempData["Error"] = "Las horas deben tener el formato HH:mm.";
-                else if (string.CompareOrdinal(horaLlegada, horaSalida) <= 0) TempData["Error"] = "La hora de llegada debe ser posterior a la de salida.";
-                else if (ruta.frecuencias.Any(f => f.diaSemana == diaSemana && f.horaSalida.StartsWith(horaSalida!)))
-                    TempData["Error"] = "Ya existe una frecuencia para ese día y hora de salida.";
-                else
-                {
-                    // idSql de frecuencia: único entre todas las rutas
-                    var todas = await Coleccion.Find(FilterDefinition<Ruta>.Empty).ToListAsync();
-                    int siguiente = todas.SelectMany(r => r.frecuencias).Select(f => f.idSql).DefaultIfEmpty(0).Max() + 1;
-                    var nueva = new FrecuenciaRuta { idSql = siguiente, diaSemana = diaSemana, horaSalida = horaSalida + ":00", horaLlegada = horaLlegada + ":00", activa = true };
-                    await Coleccion.UpdateOneAsync(r => r._id == id, Builders<Ruta>.Update.Push(r => r.frecuencias, nueva));
-                    TempData["Exito"] = "Frecuencia agregada.";
-                }
+                var error = await _programacion.AgregarFrecuenciaAsync(id, diaSemana, horaSalida, horaLlegada, User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "");
+                if (error != null) TempData["Error"] = error;
+                else TempData["Exito"] = "Frecuencia agregada.";
             }
             catch (Exception ex)
             {
@@ -278,15 +267,9 @@ namespace MoldeMVC_Core.Controllers
             aeropuertoId = a._id, codigoIATA = a.codigoIATA, nombre = a.nombre, localidad = a.localidad
         };
 
-        private async Task<string?> ValidarAsync(string origenId, string destinoId, decimal tarifa, string? idActual)
+        private Task<string?> ValidarAsync(string origenId, string destinoId, decimal tarifa, string? idActual)
         {
-            if (string.IsNullOrEmpty(origenId) || string.IsNullOrEmpty(destinoId)) return "Seleccione origen y destino.";
-            if (origenId == destinoId) return "El origen y el destino deben ser distintos.";
-            if (tarifa <= 0 || tarifa > 100000) return "La tarifa debe ser mayor que 0 y no superar 100000.";
-            var aeropuertos = await _vuelos.AeropuertosAsync();
-            if (!aeropuertos.ContainsKey(origenId) || !aeropuertos.ContainsKey(destinoId)) return "El aeropuerto seleccionado no existe.";
-            var repetida = await Coleccion.Find(x => x.origen.aeropuertoId == origenId && x.destino.aeropuertoId == destinoId && x._id != idActual).AnyAsync();
-            return repetida ? "Ya existe una ruta con ese origen y destino." : null;
+            return _maestros.RutaAsync(origenId, destinoId, tarifa, idActual);
         }
     }
 }

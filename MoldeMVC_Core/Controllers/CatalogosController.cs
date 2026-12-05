@@ -14,12 +14,14 @@ namespace MoldeMVC_Core.Controllers
     [AutorizarModulo("Catalogos")]
     public class CatalogosController : Controller
     {
+        private readonly ServicioValidacionesMaestros _maestros;
         private readonly ILogger<CatalogosController> _logger;
         private readonly AerolineaMongoContext _context;
         private readonly ServicioReservas _servicio;
 
-        public CatalogosController(ILogger<CatalogosController> logger, AerolineaMongoContext context, ServicioReservas servicio)
+        public CatalogosController(ILogger<CatalogosController> logger, AerolineaMongoContext context, ServicioReservas servicio, ServicioValidacionesMaestros maestros)
         {
+            _maestros = maestros;
             _logger = logger;
             _context = context;
             _servicio = servicio;
@@ -190,10 +192,9 @@ namespace MoldeMVC_Core.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        private async Task<string?> ValidarNegocioAsync(Catalogo m, string? idActual)
+        private Task<string?> ValidarNegocioAsync(Catalogo m, string? idActual)
         {
-            var repetido = await Coleccion.Find(x => x.tipo == m.tipo && x.codigo == m.codigo && x._id != idActual).AnyAsync();
-            return repetido ? "Ya existe ese código dentro del mismo tipo." : null;
+            return _maestros.CatalogoAsync(m, idActual);
         }
 
         private async Task<string?> DependenciasAsync(Catalogo item)

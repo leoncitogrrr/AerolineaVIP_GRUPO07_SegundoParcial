@@ -16,22 +16,21 @@ namespace MoldeMVC_Core.Controllers
         private readonly ILogger<VuelosAdminController> _logger;
         private readonly AerolineaMongoContext _context;
         private readonly ServicioVuelos _vuelos;
-        private readonly ServicioReservas _servicio;
+        private readonly ServicioProgramacion _programacion;
 
-        public VuelosAdminController(ILogger<VuelosAdminController> logger, AerolineaMongoContext context, ServicioVuelos vuelos, ServicioReservas servicio)
+        public VuelosAdminController(ILogger<VuelosAdminController> logger, AerolineaMongoContext context, ServicioVuelos vuelos, ServicioProgramacion programacion)
         {
             _logger = logger;
             _context = context;
             _vuelos = vuelos;
-            _servicio = servicio;
+            _programacion = programacion;
         }
+
+        private string UsuarioId => User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
 
         private IMongoCollection<Vuelo> ColVuelos => _context.Coleccion<Vuelo>(AerolineaMongoContext.Colecciones.Vuelos);
 
-        private static DateTime Utc(DateTime f) => DateTime.SpecifyKind(f.Date, DateTimeKind.Utc);
-
-        // Rango horario de un vuelo en minutos desde la medianoche
-        private static (int Inicio, int Fin) Rango(FrecuenciaRuta f) => ((int)TimeSpan.Parse(f.horaSalida).TotalMinutes, (int)TimeSpan.Parse(f.horaLlegada).TotalMinutes);
+        private static DateTime Utc(DateTime f) => ServicioProgramacion.Utc(f);
 
         // GET: /VuelosAdmin?tab=vuelos&desde=2026-11-30&hasta=2026-12-20&rutaId=&estado=
         public async Task<IActionResult> Index(string? tab, DateTime? desde, DateTime? hasta, string? rutaId, string? estado)
@@ -82,121 +81,45 @@ namespace MoldeMVC_Core.Controllers
             }
         }
 
-        // POST: genera los vuelos que faltan para las frecuencias activas dentro del rango y asigna aeronave libre si existe
+        // POST: genera los vuelos que faltan para las frecuencias activas dentro del rango (la regla está en ServicioProgramacion)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Generar(DateTime desde, DateTime hasta)
         {
             try
             {
-                desde = desde.Date; hasta = hasta.Date;
-                if (hasta < desde || (hasta - desde).TotalDays > 366)
-                {
-                    TempData["Error"] = "El rango de fechas no es válido (máximo 366 días).";
-                    return RedirectToAction(nameof(Index), new { desde, hasta });
-                }
-                if (desde < DateTime.Today)
-                {
-                    TempData["Error"] = "No se pueden generar vuelos en fechas pasadas.";
-                    return RedirectToAction(nameof(Index), new { desde, hasta });
-                }
-
-                var rutas = (await _vuelos.RutasAsync()).Values.Where(r => r.activa).ToList();
-                var aeronaves = (await _vuelos.AeronavesAsync()).Values.Where(a => a.estado == "DISPONIBLE").OrderBy(a => a.matricula).ToList();
-
-                // Vuelos existentes del rango (para no duplicar y para detectar traslapes de aeronave)
-                var desdeUtc = Utc(desde); var hastaUtc = Utc(hasta);
-                var existentes = await ColVuelos.Find(v => v.fecha >= desdeUtc && v.fecha <= hastaUtc).ToListAsync();
-                var todasFrec = (await _vuelos.RutasAsync()).Values.SelectMany(r => r.frecuencias).ToDictionary(f => f.idSql);
-                int creados = 0;
-
-                for (var dia = desde; dia <= hasta; dia = dia.AddDays(1))
-                {
-                    int dow = ((int)dia.DayOfWeek + 6) % 7 + 1;      // 1 = lunes ... 7 = domingo
-                    foreach (var ruta in rutas)
-                    {
-                        foreach (var f in ruta.frecuencias.Where(x => x.activa && x.diaSemana == dow))
-                        {
-                            if (existentes.Any(v => v.frecuenciaId == f.idSql && v.fecha.Date == dia)) continue;
-
-                            // Primera aeronave disponible sin traslape ese día (RNP-02)
-                            var (ini, fin) = Rango(f);
-                            Aeronave? elegida = null;
-                            foreach (var a in aeronaves)
-                            {
-                                bool choca = existentes.Any(v => v.aeronaveId == a._id && v.fecha.Date == dia && v.estado != "CANCELADO" &&
-                                    Traslapa(ini, fin, Rango(todasFrec[v.frecuenciaId])));
-                                if (!choca) { elegida = a; break; }
-                            }
-
-                            var nuevo = await _servicio.InsertarAsync(AerolineaMongoContext.Colecciones.Vuelos, idSql => new Vuelo
-                            {
-                                _id = ObjectId.GenerateNewId().ToString(),
-                                idSql = idSql,
-                                fecha = Utc(dia),
-                                ruta = new VueloRuta { rutaId = ruta._id, tarifaReferencial = ruta.tarifaReferencial, origen = ruta.origen, destino = ruta.destino },
-                                frecuencia = new VueloFrecuencia { idSql = f.idSql, diaSemana = f.diaSemana, horaSalida = f.horaSalida, horaLlegada = f.horaLlegada },
-                                aeronave = Embeber(elegida),
-                                estado = "PROGRAMADO"
-                            });
-                            existentes.Add(nuevo);
-                            creados++;
-                        }
-                    }
-                }
-
-                TempData["Exito"] = creados == 0 ? "No faltaban vuelos en el rango: ya estaban generados." : "Se generaron " + creados + " vuelos.";
+                var (creados, error) = await _programacion.GenerarVuelosAsync(desde, hasta, UsuarioId);
+                if (error != null) TempData["Error"] = error;
+                else TempData["Exito"] = creados == 0 ? "No faltaban vuelos en el rango: ya estaban generados." : "Se generaron " + creados + " vuelos.";
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al generar vuelos.");
                 TempData["Error"] = "No se pudieron generar los vuelos. Intente nuevamente.";
             }
-            return RedirectToAction(nameof(Index), new { desde, hasta });
+            return RedirectToAction(nameof(Index), new { desde = desde.Date, hasta = hasta.Date });
         }
 
-        // La aeronave se copia dentro del vuelo (esquema embebido de la base)
-        private static VueloAeronave? Embeber(Aeronave? a) => a == null ? null : new VueloAeronave
-        {
-            aeronaveId = a._id, matricula = a.matricula, modelo = a.modelo.nombre, fabricante = a.modelo.fabricante, capacidadAsientos = a.modelo.capacidadAsientos
-        };
-
-        private static bool Traslapa(int ini1, int fin1, (int Inicio, int Fin) b) => ini1 < b.Fin && b.Inicio < fin1;
-
-        // GET: /VuelosAdmin/Conflictos?desde=&hasta=  → superposiciones de aeronave
+        // GET: /VuelosAdmin/Conflictos?desde=&hasta=  → superposiciones de aeronave (RF-047)
         public async Task<IActionResult> Conflictos(DateTime? desde, DateTime? hasta)
         {
             var d = (desde ?? DateTime.Today).Date;
             var h = (hasta ?? d.AddDays(30)).Date;
             ViewBag.Desde = d; ViewBag.Hasta = h;
+            ViewBag.Rutas = new Dictionary<string, Ruta>();
+            ViewBag.Aeronaves = new Dictionary<string, Aeronave>();
             var conflictos = new List<(Vuelo A, Vuelo B)>();
 
             try
             {
-                var rutas = await _vuelos.RutasAsync();
-                var frec = rutas.Values.SelectMany(r => r.frecuencias).ToDictionary(f => f.idSql);
-                var dUtc = Utc(d); var hUtc = Utc(h);
-                var vuelos = await ColVuelos.Find(v => v.fecha >= dUtc && v.fecha <= hUtc && v.aeronave != null && v.estado != "CANCELADO").ToListAsync();
-
-                foreach (var grupo in vuelos.GroupBy(v => new { v.aeronaveId, v.fecha }))
-                {
-                    var lista = grupo.ToList();
-                    for (int i = 0; i < lista.Count; i++)
-                        for (int j = i + 1; j < lista.Count; j++)
-                        {
-                            var r1 = Rango(frec[lista[i].frecuenciaId]);
-                            if (Traslapa(r1.Inicio, r1.Fin, Rango(frec[lista[j].frecuenciaId]))) conflictos.Add((lista[i], lista[j]));
-                        }
-                }
-                ViewBag.Rutas = rutas;
+                conflictos = await _programacion.ConflictosAsync(d, h);
+                ViewBag.Rutas = await _vuelos.RutasAsync();
                 ViewBag.Aeronaves = await _vuelos.AeronavesAsync();
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al consultar conflictos de aeronave.");
                 TempData["Error"] = "No se pudieron consultar los conflictos. Intente nuevamente.";
-                ViewBag.Rutas = new Dictionary<string, Ruta>();
-                ViewBag.Aeronaves = new Dictionary<string, Aeronave>();
             }
             return View(conflictos);
         }
@@ -210,7 +133,7 @@ namespace MoldeMVC_Core.Controllers
             return View(vuelo);
         }
 
-        // POST: cambia aeronave o estado respetando RNP-01/02 y las reglas de estado
+        // POST: cambia aeronave o estado. Las reglas RNP-01/02 y de estado las valida ServicioProgramacion.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(string id, string? aeronaveId, string estado)
@@ -220,64 +143,26 @@ namespace MoldeMVC_Core.Controllers
                 var vuelo = await BuscarAsync(id);
                 if (vuelo == null) return NoEncontrado();
 
+                var error = await _programacion.EditarVueloAsync(id, aeronaveId, estado, UsuarioId);
+                if (error == null)
+                {
+                    TempData["Exito"] = "Cambios guardados.";
+                    return RedirectToAction(nameof(Index), new { desde = vuelo.fecha.Date, hasta = vuelo.fecha.Date.AddDays(14) });
+                }
+
                 if (vuelo.estado == "COMPLETADO")
                 {
-                    TempData["Error"] = "No se pueden modificar vuelos COMPLETADOS.";
+                    TempData["Error"] = error;
                     return RedirectToAction(nameof(Index));
                 }
 
-                aeronaveId = string.IsNullOrEmpty(aeronaveId) ? null : aeronaveId;
-                string? error = null;
-                var estados = new[] { "PROGRAMADO", "CONFIRMADO", "CANCELADO", "COMPLETADO" };
-                var rutas = await _vuelos.RutasAsync();
-                var frecuencia = rutas[vuelo.rutaId].frecuencias.First(f => f.idSql == vuelo.frecuenciaId);
-
-                if (!estados.Contains(estado)) error = "Seleccione un estado válido.";
-
-                if (error == null && aeronaveId != null)
-                {
-                    var nave = await _vuelos.AeronaveAsync(aeronaveId);
-                    if (nave == null) error = "La aeronave seleccionada no existe.";
-                    else if (nave.estado != "DISPONIBLE" && aeronaveId != vuelo.aeronaveId) error = "La aeronave " + nave.matricula + " no está disponible y no recibe nuevas asignaciones.";
-                    else if (estado != "CANCELADO")
-                    {
-                        // RNP-02: sin superposición horaria de la misma aeronave
-                        var mismos = await ColVuelos.Find(v => v.aeronave!.aeronaveId == aeronaveId && v.fecha == vuelo.fecha && v._id != id && v.estado != "CANCELADO").ToListAsync();
-                        var frecuencias = rutas.Values.SelectMany(r => r.frecuencias).ToDictionary(f => f.idSql);
-                        var propio = Rango(frecuencia);
-                        foreach (var otro in mismos)
-                        {
-                            var fo = frecuencias[otro.frecuenciaId];
-                            if (Traslapa(propio.Inicio, propio.Fin, Rango(fo)))
-                            {
-                                error = "La aeronave " + nave.matricula + " ya tiene un vuelo entre " + fo.horaSalida.Substring(0, 5) + " y " + fo.horaLlegada.Substring(0, 5) + ". No se guardó la asignación.";
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                // RNP-01: un vuelo sin aeronave no puede quedar CONFIRMADO
-                if (error == null && aeronaveId == null && estado == "CONFIRMADO") error = "Asigne una aeronave antes de confirmar el vuelo.";
-
-                // No cancelar ni quitar la aeronave mientras existan asientos reservados o confirmados
-                if (error == null && (estado == "CANCELADO" || (aeronaveId == null && vuelo.aeronaveId != null)))
-                {
-                    var ocupados = (await _vuelos.OcupadosPorVueloAsync(new[] { id })).GetValueOrDefault(id);
-                    if (ocupados > 0) error = "El vuelo tiene " + ocupados + " asiento(s) reservados o confirmados. Cancele esas reservas antes.";
-                }
-
-                if (error != null)
-                {
-                    vuelo.aeronave = aeronaveId == null ? null : Embeber(await _vuelos.AeronaveAsync(aeronaveId)); vuelo.estado = estado;
-                    ModelState.AddModelError(string.Empty, error);
-                    await CargarEdicionAsync(vuelo);
-                    return View(vuelo);
-                }
-
-                await ColVuelos.UpdateOneAsync(v => v._id == id, Builders<Vuelo>.Update.Set(v => v.aeronave, Embeber(aeronaveId == null ? null : await _vuelos.AeronaveAsync(aeronaveId))).Set(v => v.estado, estado));
-                TempData["Exito"] = "Cambios guardados.";
-                return RedirectToAction(nameof(Index), new { desde = vuelo.fecha.Date, hasta = vuelo.fecha.Date.AddDays(14) });
+                // Se vuelve a mostrar el formulario con lo que el usuario eligió
+                var nave = string.IsNullOrEmpty(aeronaveId) ? null : await _vuelos.AeronaveAsync(aeronaveId);
+                vuelo.aeronave = ServicioProgramacion.Embeber(nave);
+                vuelo.estado = estado;
+                ModelState.AddModelError(string.Empty, error);
+                await CargarEdicionAsync(vuelo);
+                return View(vuelo);
             }
             catch (Exception ex)
             {

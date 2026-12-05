@@ -1,4 +1,4 @@
-﻿@using MoldeMVC_Core.Servicios
+@using MoldeMVC_Core.Servicios
 @{
     ViewData["Title"] = "Buscar vuelos";
     var aeropuertos = (List<Aeropuerto>)ViewBag.Aeropuertos;
@@ -132,16 +132,15 @@
                 return ok;
             }
 
-            // El destino se filtra por las rutas activas desde el origen (JSON de Home/Destinos)
+            // El destino se filtra por las rutas activas desde el origen (HTML parcial de Home/Destinos)
             function cargarDestinos(seleccionado) {
-                $.getJSON("@Url.Action("Destinos", "Home")", { origen: $("#origen").val() }, function (lista) {
+                $.get("@Url.Action("Destinos", "Home")", { origen: $("#origen").val() }, function (html) {
                     var destino = $("#destino").empty();
-                    if (lista.length === 0) {
+                    if ($.trim(html) === "") {
                         destino.append($("<option>").val("").text("No hay destinos disponibles desde este origen"));
                         $("#btnBuscar").prop("disabled", true);
                     } else {
-                        destino.append($("<option>").val("").text("Seleccionar destino"));
-                        $.each(lista, function (i, d) { destino.append($("<option>").val(d.codigo).text(d.texto)); });
+                        destino.append($("<option>").val("").text("Seleccionar destino")).append(html);
                         $("#btnBuscar").prop("disabled", false);
                         if (seleccionado) destino.val(seleccionado);
                     }

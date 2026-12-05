@@ -27,7 +27,14 @@ builder.Services.AddSingleton<AerolineaMongoContext>();
 builder.Services.AddScoped<ServicioDestinos>();
 builder.Services.AddScoped<ServicioPermisos>();   // permisos por rol (claims)
 builder.Services.AddScoped<ServicioVuelos>();
+builder.Services.AddSingleton<IReloj, RelojSistema>();   // reloj inyectable (las pruebas lo reemplazan con Moq)
+builder.Services.AddScoped<ServicioAuditoria>();         // RF-049
 builder.Services.AddScoped<ServicioReservas>();
+builder.Services.AddScoped<ServicioSeleccion>();         // pantallas 8 a 10
+builder.Services.AddScoped<ServicioPagos>();             // pantalla 11
+builder.Services.AddScoped<ServicioProgramacion>();      // vuelos, itinerarios y frecuencias
+builder.Services.AddScoped<ServicioValidacionesMaestros>();
+builder.Services.AddScoped<ServicioReportes>();
 builder.Services.AddHostedService<ExpiradorReservas>();   // libera asientos de reservas vencidas
 
 // 3) Identity con roles (Superusuario, Administrador, Counter, Pasajero)

@@ -1,56 +1,34 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MongoDB.Driver;
-using MoldeMVC_Core.Data;
 using MoldeMVC_Core.Models;
 using MoldeMVC_Core.Servicios;
 using System.Security.Claims;
 
 namespace MoldeMVC_Core.Controllers
 {
-    // Pantalla 15: check-in (abre 7 días antes y cierra 2 horas antes de la salida)
+    // Pantalla 15: check-in (abre 7 días antes y cierra 2 horas antes de la salida). La ventana y la autorización están en ServicioReservas.
     [Authorize(Roles = RolesSistema.CompraPasajes)]
     public class CheckInController : Controller
     {
         private readonly ILogger<CheckInController> _logger;
-        private readonly AerolineaMongoContext _context;
         private readonly ServicioReservas _reservas;
 
-        public CheckInController(ILogger<CheckInController> logger, AerolineaMongoContext context, ServicioReservas reservas)
+        public CheckInController(ILogger<CheckInController> logger, ServicioReservas reservas)
         {
             _logger = logger;
-            _context = context;
             _reservas = reservas;
         }
 
         private string UsuarioId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        private bool EsCounter => User.IsInRole(RolesSistema.Counter);
 
         // GET: /CheckIn?reservaId=...&codigo=RV00000001
         public async Task<IActionResult> Index(string? reservaId, string? codigo)
         {
             try
             {
-                var col = _context.Coleccion<Reserva>(AerolineaMongoContext.Colecciones.Reservas);
-                var filtro = Builders<Reserva>.Filter.Eq(r => r.estado, "CONFIRMADA");
-
-                if (User.IsInRole(RolesSistema.Counter))
-                {
-                    // El counter atiende a cualquier cliente: busca por código de reserva
-                    if (!string.IsNullOrWhiteSpace(codigo))
-                        filtro &= Builders<Reserva>.Filter.Eq(r => r.codigoReserva, codigo.Trim().ToUpper());
-                    else if (!string.IsNullOrEmpty(reservaId))
-                        filtro &= Builders<Reserva>.Filter.Eq(r => r._id, reservaId);
-                    else
-                        filtro &= Builders<Reserva>.Filter.Eq(r => r._id, "000000000000000000000000");   // sin búsqueda no lista nada
-                }
-                else
-                {
-                    filtro &= Builders<Reserva>.Filter.Eq(r => r.usuarioId, UsuarioId);
-                    if (!string.IsNullOrEmpty(reservaId)) filtro &= Builders<Reserva>.Filter.Eq(r => r._id, reservaId);
-                }
-
-                var lista = await col.Find(filtro).SortByDescending(r => r.fechaCreacion).Limit(30).ToListAsync();
-                foreach (var kv in await _reservas.ContextoAsync(lista)) ViewData[kv.Key] = kv.Value;
+                var lista = await _reservas.ReservasParaCheckInAsync(reservaId, codigo, UsuarioId, EsCounter);
+                ViewData.Cargar(await _reservas.ContextoAsync(lista));
                 ViewBag.Codigo = codigo ?? "";
                 return View(lista);
             }
@@ -69,17 +47,14 @@ namespace MoldeMVC_Core.Controllers
         {
             try
             {
-                var asignacion = await _context.Coleccion<Asignacion>(AerolineaMongoContext.Colecciones.Asignaciones)
-                    .Find(a => a._id == asignacionId).FirstOrDefaultAsync();
-                var reserva = asignacion == null ? null
-                    : await _context.Coleccion<Reserva>(AerolineaMongoContext.Colecciones.Reservas).Find(r => r._id == asignacion.reservaId).FirstOrDefaultAsync();
-                if (reserva == null || (reserva.usuarioId != UsuarioId && !User.IsInRole(RolesSistema.Counter)))
+                var (asignacion, _) = await _reservas.AsignacionPermitidaAsync(asignacionId, UsuarioId, EsCounter);
+                if (asignacion == null)
                 {
-                    TempData["Error"] = "La asignación no existe o no le pertenece.";
+                    TempData["Error"] = "La asignación no existe o no le pertenece.";   // RF-035: check-in no autorizado
                     return RedirectToAction("Index");
                 }
 
-                await _reservas.CheckInAsync(asignacionId);
+                await _reservas.CheckInAsync(asignacionId, UsuarioId);
                 TempData["Exito"] = "Check-in realizado correctamente.";
             }
             catch (InvalidOperationException ex)
@@ -99,11 +74,8 @@ namespace MoldeMVC_Core.Controllers
         {
             try
             {
-                var asignacion = await _context.Coleccion<Asignacion>(AerolineaMongoContext.Colecciones.Asignaciones)
-                    .Find(a => a._id == id).FirstOrDefaultAsync();
-                var reserva = asignacion == null ? null
-                    : await _context.Coleccion<Reserva>(AerolineaMongoContext.Colecciones.Reservas).Find(r => r._id == asignacion.reservaId).FirstOrDefaultAsync();
-                if (asignacion == null || reserva == null || (reserva.usuarioId != UsuarioId && !User.IsInRole(RolesSistema.Counter)))
+                var (asignacion, reserva) = await _reservas.AsignacionPermitidaAsync(id, UsuarioId, EsCounter);
+                if (asignacion == null || reserva == null)
                 {
                     TempData["Error"] = "El pase de abordar no existe.";
                     return RedirectToAction("Index");
@@ -115,7 +87,7 @@ namespace MoldeMVC_Core.Controllers
                     return RedirectToAction("Index", new { reservaId = reserva._id });
                 }
 
-                foreach (var kv in await _reservas.ContextoAsync(new[] { reserva })) ViewData[kv.Key] = kv.Value;
+                ViewData.Cargar(await _reservas.ContextoAsync(new[] { reserva }));
                 return View(asignacion);
             }
             catch (Exception ex)

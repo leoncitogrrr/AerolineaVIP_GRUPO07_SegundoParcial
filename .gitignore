@@ -1,24 +1,8 @@
-## Credenciales locales (NO subir a GitHub)
-appsettings.Development.json
-secrets.json
-
-## Visual Studio
+bin/
+obj/
 .vs/
 *.user
-*.suo
-*.userprefs
-
-## Compilación
-[Bb]in/
-[Oo]bj/
-publish/
-*.log
-
-## NuGet
 packages/
-*.nupkg
+TestResults/
 
-## Otros
-.vscode/
-.idea/
-Thumbs.db
+MoldeMVC_Core/appsettings.Development.json

@@ -14,12 +14,14 @@ namespace MoldeMVC_Core.Controllers
     [AutorizarModulo("Aeropuertos")]
     public class AeropuertosController : Controller
     {
+        private readonly ServicioValidacionesMaestros _maestros;
         private readonly ILogger<AeropuertosController> _logger;
         private readonly AerolineaMongoContext _context;
         private readonly ServicioReservas _servicio;
 
-        public AeropuertosController(ILogger<AeropuertosController> logger, AerolineaMongoContext context, ServicioReservas servicio)
+        public AeropuertosController(ILogger<AeropuertosController> logger, AerolineaMongoContext context, ServicioReservas servicio, ServicioValidacionesMaestros maestros)
         {
+            _maestros = maestros;
             _logger = logger;
             _context = context;
             _servicio = servicio;
@@ -193,11 +195,9 @@ namespace MoldeMVC_Core.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        private async Task<string?> ValidarNegocioAsync(Aeropuerto m, string? idActual)
+        private Task<string?> ValidarNegocioAsync(Aeropuerto m, string? idActual)
         {
-            // El código IATA no se puede repetir
-            var repetido = await Coleccion.Find(x => x.codigoIATA == m.codigoIATA && x._id != idActual).AnyAsync();
-            return repetido ? "Ya existe un aeropuerto con ese código IATA." : null;
+            return _maestros.AeropuertoAsync(m, idActual);
         }
 
         private async Task<string?> DependenciasAsync(Aeropuerto item)

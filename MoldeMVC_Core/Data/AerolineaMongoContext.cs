@@ -16,7 +16,7 @@ namespace MoldeMVC_Core.Data
             Database = cliente.GetDatabase(opciones.Value.DatabaseName);
         }
 
-        // Nombres de las 11 colecciones de AerolineaVIP_MongoBD (evita escribir textos sueltos en los controladores)
+        // Nombres de las colecciones de AerolineaVIP_MongoBD (evita escribir textos sueltos en los controladores)
         public static class Colecciones
         {
             public const string Catalogos = "catalogos";
@@ -30,6 +30,7 @@ namespace MoldeMVC_Core.Data
             public const string Asignaciones = "asignaciones";
             public const string Compras = "compras";
             public const string DatosEmisor = "datosEmisor";
+            public const string Auditoria = "auditoria";     // RF-049 (se crea sola al registrar el primer evento)
         }
 
         // Devuelve una colección tipada: Contexto.Coleccion<Aeropuerto>(AerolineaMongoContext.Colecciones.Aeropuertos)

@@ -20,15 +20,17 @@
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="About">Acerca de</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="Contact">Contacto</a></li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="VerRoles">Mis roles</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Vuelos" asp-action="Buscar">Vuelos</a></li>
                         }
-
-                        @* Público *@
-                        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Vuelos" asp-action="Buscar">Vuelos</a></li>
+                        else
+                        {
+                            @* Visitante: solo Inicio, Acerca de y Contacto *@
+                            <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="About">Acerca de</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="Contact">Contacto</a></li>
+                        }
 
                         @* Pasajero *@
                         @if (User.IsInRole(RolesSistema.Pasajero))

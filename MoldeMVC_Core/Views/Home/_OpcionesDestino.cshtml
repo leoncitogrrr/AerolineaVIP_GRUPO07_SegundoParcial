@@ -1,0 +1,6 @@
+@model List<MoldeMVC_Core.Servicios.Destino>
+@* Opciones del <select> de destino (se inserta con jQuery .html()). Si no hay rutas, la lista llega vacía. *@
+@foreach (var d in Model)
+{
+    <option value="@d.Codigo">@d.Texto</option>
+}

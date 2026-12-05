@@ -14,13 +14,17 @@ namespace MoldeMVC_Core.Controllers
     [AutorizarModulo("Itinerarios")]
     public class ItinerariosController : Controller
     {
+        private readonly ServicioValidacionesMaestros _maestros;
         private readonly ILogger<ItinerariosController> _logger;
         private readonly AerolineaMongoContext _context;
         private readonly ServicioReservas _servicio;
         private readonly ServicioVuelos _vuelosSrv;
+        private readonly ServicioProgramacion _programacion;
 
-        public ItinerariosController(ILogger<ItinerariosController> logger, AerolineaMongoContext context, ServicioReservas servicio, ServicioVuelos vuelosSrv)
+        public ItinerariosController(ILogger<ItinerariosController> logger, AerolineaMongoContext context, ServicioReservas servicio, ServicioVuelos vuelosSrv, ServicioProgramacion programacion, ServicioValidacionesMaestros maestros)
         {
+            _maestros = maestros;
+            _programacion = programacion;
             _vuelosSrv = vuelosSrv;
             _logger = logger;
             _context = context;
@@ -204,44 +208,16 @@ namespace MoldeMVC_Core.Controllers
             }
         }
 
+        // POST: agrega un tramo; la continuidad del itinerario (PU-03) la valida ServicioProgramacion
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AgregarTramo(string id, string vueloId)
         {
             try
             {
-                var colVuelos = _context.Coleccion<Vuelo>(AerolineaMongoContext.Colecciones.Vuelos);
-                var it = await BuscarAsync(id);
-                if (it == null) return NoEncontrado();
-
-                var vuelo = string.IsNullOrEmpty(vueloId) || !ObjectId.TryParse(vueloId, out _) ? null : await colVuelos.Find(v => v._id == vueloId).FirstOrDefaultAsync();
-                if (vuelo == null) { TempData["Error"] = "Seleccione un vuelo."; return RedirectToAction(nameof(Tramos), new { id }); }
-                if (it.tramos.Any(t => t.vueloId == vueloId)) { TempData["Error"] = "El vuelo ya está en el itinerario."; return RedirectToAction(nameof(Tramos), new { id }); }
-
-                var ultimo = it.tramos.OrderBy(t => t.orden).LastOrDefault();
-                if (ultimo != null)
-                {
-                    // Continuidad: sale del aeropuerto donde llegó el tramo anterior y después de su llegada
-                    var vAnt = await colVuelos.Find(v => v._id == ultimo.vueloId).FirstAsync();
-                    if (vAnt.ruta.destino.aeropuertoId != vuelo.ruta.origen.aeropuertoId)
-                    {
-                        TempData["Error"] = "El tramo no es continuo: debe salir del aeropuerto donde llega el tramo anterior.";
-                        return RedirectToAction(nameof(Tramos), new { id });
-                    }
-                    var llegada = vAnt.fecha.Date.Add(TimeSpan.Parse(vAnt.frecuencia.horaLlegada));
-                    var salida = vuelo.fecha.Date.Add(TimeSpan.Parse(vuelo.frecuencia.horaSalida));
-                    if (salida <= llegada)
-                    {
-                        TempData["Error"] = "El tramo no es continuo: debe salir después de la llegada del tramo anterior.";
-                        return RedirectToAction(nameof(Tramos), new { id });
-                    }
-                }
-
-                // idSql del tramo: único entre todos los itinerarios (LINQ sobre los tramos embebidos)
-                var maximo = await Coleccion.AsQueryable().SelectMany(i => i.tramos).Select(t => t.idSql).OrderByDescending(x => x).Take(1).ToListAsync();
-                var nuevo = new TramoItinerario { idSql = (maximo.Count == 0 ? 0 : maximo[0]) + 1, orden = it.tramos.Count + 1, vueloId = vueloId };
-                await Coleccion.UpdateOneAsync(i => i._id == id, Builders<Itinerario>.Update.Push(i => i.tramos, nuevo));
-                TempData["Exito"] = "Tramo agregado.";
+                var error = await _programacion.AgregarTramoAsync(id, vueloId, User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "");
+                if (error != null) TempData["Error"] = error;
+                else TempData["Exito"] = "Tramo agregado.";
             }
             catch (Exception ex)
             {
@@ -294,11 +270,9 @@ namespace MoldeMVC_Core.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        private async Task<string?> ValidarNegocioAsync(Itinerario m, string? idActual)
+        private Task<string?> ValidarNegocioAsync(Itinerario m, string? idActual)
         {
-            if (m.estado != "ACTIVO" && m.estado != "INACTIVO") return "Seleccione el estado.";
-            var repetido = await Coleccion.Find(x => x.referencia == m.referencia && x._id != idActual).AnyAsync();
-            return repetido ? "Ya existe un itinerario con esa referencia." : null;
+            return _maestros.ItinerarioAsync(m, idActual);
         }
 
         private async Task<string?> DependenciasAsync(Itinerario item)

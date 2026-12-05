@@ -18,11 +18,13 @@ namespace MoldeMVC_Core.Controllers
         private readonly AerolineaMongoContext _context;
         private readonly ServicioVuelos _vuelos;
         private readonly ServicioReservas _reservas;
+        private readonly ServicioReportes _reportes;
         private readonly UserManager<IdentityUser> _userManager;
 
         public AdminController(ILogger<AdminController> logger, AerolineaMongoContext context, ServicioVuelos vuelos,
-                               ServicioReservas reservas, UserManager<IdentityUser> userManager)
+                               ServicioReservas reservas, ServicioReportes reportes, UserManager<IdentityUser> userManager)
         {
+            _reportes = reportes;
             _logger = logger;
             _context = context;
             _vuelos = vuelos;
@@ -36,12 +38,8 @@ namespace MoldeMVC_Core.Controllers
         {
             try
             {
-                await _reservas.ExpirarVencidasAsync();
-                var hoy = DateTime.SpecifyKind(DateTime.Today, DateTimeKind.Utc);
-                var manana = hoy.AddDays(1);
-                ViewBag.VuelosHoy = await _context.Coleccion<Vuelo>(AerolineaMongoContext.Colecciones.Vuelos).CountDocumentsAsync(v => v.fecha >= hoy && v.fecha < manana);
-                ViewBag.ReservasPendientes = await _context.Coleccion<Reserva>(AerolineaMongoContext.Colecciones.Reservas).CountDocumentsAsync(r => r.estado == "PENDIENTE");
-                ViewBag.SinAeronave = await _context.Coleccion<Vuelo>(AerolineaMongoContext.Colecciones.Vuelos).CountDocumentsAsync(v => v.fecha >= hoy && v.aeronave == null && v.estado != "CANCELADO");
+                var (vuelosHoy, pendientes, sinAeronave) = await _reportes.IndicadoresAsync();
+                ViewBag.VuelosHoy = vuelosHoy; ViewBag.ReservasPendientes = pendientes; ViewBag.SinAeronave = sinAeronave;
             }
             catch (Exception ex)
             {
@@ -174,71 +172,19 @@ namespace MoldeMVC_Core.Controllers
 
             try
             {
-                var rutas = await _vuelos.RutasAsync();
-                var aeropuertos = await _vuelos.AeropuertosAsync();
-                var aeronaves = await _vuelos.AeronavesAsync();
-                ViewBag.Rutas = rutas; ViewBag.AeropuertosDic = aeropuertos; ViewBag.Aeronaves = aeronaves;
+                ViewBag.Rutas = await _vuelos.RutasAsync();
+                ViewBag.AeropuertosDic = await _vuelos.AeropuertosAsync();
+                ViewBag.Aeronaves = await _vuelos.AeronavesAsync();
 
                 if (!(bool)ViewBag.Ejecutada) return View();
-                if (h < d || (h - d).TotalDays > 366)
+                if (!ServicioReportes.RangoValido(d, h))
                 {
                     ModelState.AddModelError(string.Empty, "El rango no es válido: 'hasta' no puede ser anterior a 'desde' y el máximo es de 366 días.");
                     return View();
                 }
 
-                var dUtc = DateTime.SpecifyKind(d, DateTimeKind.Utc);
-                var hUtc = DateTime.SpecifyKind(h, DateTimeKind.Utc);
-                var filas = new List<string[]>();
-                string TextoRuta(string rId) { var r = rutas[rId]; return aeropuertos[r.aeropuertoOrigenId].codigoIATA + " → " + aeropuertos[r.aeropuertoDestinoId].codigoIATA; }
-
-                if (consulta == "ocupacion")
-                {
-                    var filtro = Builders<Vuelo>.Filter.Gte(v => v.fecha, dUtc) & Builders<Vuelo>.Filter.Lte(v => v.fecha, hUtc);
-                    if (!string.IsNullOrEmpty(rutaId)) filtro &= Builders<Vuelo>.Filter.Eq(v => v.ruta.rutaId, rutaId);
-                    if (!string.IsNullOrEmpty(aeronaveId)) filtro &= Builders<Vuelo>.Filter.Eq(v => v.aeronave!.aeronaveId, aeronaveId);
-                    if (!string.IsNullOrEmpty(estado)) filtro &= Builders<Vuelo>.Filter.Eq(v => v.estado, estado);
-
-                    var vuelos = await _context.Coleccion<Vuelo>(AerolineaMongoContext.Colecciones.Vuelos).Find(filtro).SortBy(v => v.fecha).ThenBy(v => v.idSql).Limit(1000).ToListAsync();
-                    var ocupados = await _vuelos.OcupadosPorVueloAsync(vuelos.Select(v => v._id));
-                    ViewBag.Columnas = new[] { "Vuelo", "Fecha", "Ruta", "Aeronave", "Capacidad", "Ocupados", "Disponibles", "Estado" };
-                    foreach (var v in vuelos)
-                    {
-                        var nave = v.aeronaveId != null && aeronaves.ContainsKey(v.aeronaveId) ? aeronaves[v.aeronaveId] : null;
-                        int cap = nave?.modelo.capacidadAsientos ?? 0;
-                        int oc = ocupados.GetValueOrDefault(v._id);
-                        filas.Add(new[] { v.Codigo, v.fecha.ToString("dd/MM/yyyy"), TextoRuta(v.rutaId), nave?.matricula ?? "Sin asignar", cap.ToString(), oc.ToString(), Math.Max(cap - oc, 0).ToString(), v.estado });
-                    }
-                }
-                else if (consulta == "reservas")
-                {
-                    var filtro = Builders<Reserva>.Filter.Gte(r => r.fechaCreacion, dUtc) & Builders<Reserva>.Filter.Lt(r => r.fechaCreacion, hUtc.AddDays(1));
-                    if (!string.IsNullOrEmpty(estado)) filtro &= Builders<Reserva>.Filter.Eq(r => r.estado, estado);
-                    var lista = await _context.Coleccion<Reserva>(AerolineaMongoContext.Colecciones.Reservas).Find(filtro).SortByDescending(r => r.fechaCreacion).Limit(1000).ToListAsync();
-                    var ctx = await _reservas.ContextoAsync(lista);
-                    var asig = (Dictionary<string, List<Asignacion>>)ctx["Asignaciones"];
-                    var compras = (Dictionary<string, Compra>)ctx["Compras"];
-                    ViewBag.Columnas = new[] { "Reserva", "Creada", "Vence", "Pasajeros", "Total (USD)", "Estado" };
-                    foreach (var r in lista)
-                        filas.Add(new[] { r.codigoReserva, r.fechaCreacion.ToLocalTime().ToString("dd/MM/yyyy HH:mm"),
-                            r.fechaExpiracion == null ? "—" : r.fechaExpiracion.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm"),
-                            asig.GetValueOrDefault(r._id)?.Count.ToString() ?? "0", compras.ContainsKey(r._id) ? compras[r._id].importe.ToString("N2") : "—", r.estado });
-                }
-                else
-                {
-                    var filtro = Builders<Compra>.Filter.Gte(c => c.fechaCompra, dUtc) & Builders<Compra>.Filter.Lt(c => c.fechaCompra, hUtc.AddDays(1));
-                    if (!string.IsNullOrEmpty(estado)) filtro &= Builders<Compra>.Filter.Eq(c => c.estado, estado);
-                    var compras = await _context.Coleccion<Compra>(AerolineaMongoContext.Colecciones.Compras).Find(filtro).SortByDescending(c => c.fechaCompra).Limit(1000).ToListAsync();
-                    var rIds = compras.Select(c => c.reservaId).ToList();
-                    var reservas = (await _context.Coleccion<Reserva>(AerolineaMongoContext.Colecciones.Reservas).Find(r => rIds.Contains(r._id)).ToListAsync()).ToDictionary(r => r._id);
-                    var pagos = compras.ToDictionary(c => c._id, c => c.pagos.OrderBy(p => p.idSql).LastOrDefault());
-                    ViewBag.Columnas = new[] { "Reserva", "Fecha", "Importe (USD)", "Compra", "Último pago", "Tarjeta", "Operación" };
-                    foreach (var c in compras)
-                    {
-                        var p = pagos.GetValueOrDefault(c._id);
-                        filas.Add(new[] { reservas.ContainsKey(c.reservaId) ? reservas[c.reservaId].codigoReserva : "—", c.fechaCompra.ToLocalTime().ToString("dd/MM/yyyy HH:mm"),
-                            c.importe.ToString("N2"), c.estado, p?.estado ?? "—", p == null ? "—" : p.marcaTarjeta + " ···· " + p.ultimosCuatroDigitos, p?.codigoOperacion ?? "—" });
-                    }
-                }
+                var (columnas, filas) = await _reportes.EjecutarAsync(consulta, d, h, rutaId, aeronaveId, estado);
+                ViewBag.Columnas = columnas;
                 ViewBag.Filas = filas;
             }
             catch (Exception ex)

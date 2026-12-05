@@ -1,4 +1,4 @@
-﻿@model Vuelo
+@model Vuelo
 @{
     ViewData["Title"] = "Selección de asiento";
     int pasajeros = (int)ViewBag.Pasajeros;
@@ -62,7 +62,7 @@
     <script>
         $(function () {
             var total = @pasajeros;
-            var asignado = @Json.Serialize(preseleccion);     // número de asiento por pasajero (0 = sin asiento)
+            var asignado = [@string.Join(",", preseleccion)];     // número de asiento por pasajero (0 = sin asiento)
             var activo = 0;
             var codigos = {};
             $(".asiento").each(function () { codigos[$(this).data("numero")] = $(this).data("codigo"); });

@@ -14,12 +14,14 @@ namespace MoldeMVC_Core.Controllers
     [AutorizarModulo("Pasajeros")]
     public class PasajerosController : Controller
     {
+        private readonly ServicioValidacionesMaestros _maestros;
         private readonly ILogger<PasajerosController> _logger;
         private readonly AerolineaMongoContext _context;
         private readonly ServicioReservas _servicio;
 
-        public PasajerosController(ILogger<PasajerosController> logger, AerolineaMongoContext context, ServicioReservas servicio)
+        public PasajerosController(ILogger<PasajerosController> logger, AerolineaMongoContext context, ServicioReservas servicio, ServicioValidacionesMaestros maestros)
         {
+            _maestros = maestros;
             _logger = logger;
             _context = context;
             _servicio = servicio;
@@ -207,15 +209,9 @@ namespace MoldeMVC_Core.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        private async Task<string?> ValidarNegocioAsync(Pasajero m, string? idActual)
+        private Task<string?> ValidarNegocioAsync(Pasajero m, string? idActual)
         {
-            var tipo = m.tipoDocumentoCodigo;
-            if (tipo != "CEDULA" && tipo != "PASAPORTE") return "Seleccione Cédula o Pasaporte.";
-            if (tipo == "CEDULA" && !System.Text.RegularExpressions.Regex.IsMatch(m.numeroDocumento, @"^\d{10}$")) return "La cédula debe tener 10 dígitos.";
-            if (tipo == "PASAPORTE" && !System.Text.RegularExpressions.Regex.IsMatch(m.numeroDocumento, @"^[A-Z0-9]{5,20}$")) return "El pasaporte debe tener de 5 a 20 caracteres alfanuméricos.";
-            if (m.fechaNacimiento != null && (m.fechaNacimiento.Value.Date <= new DateTime(1900, 1, 1) || m.fechaNacimiento.Value.Date > DateTime.Today)) return "La fecha de nacimiento debe ser posterior al 01/01/1900 y no futura.";
-            var repetido = await Coleccion.Find(x => x.tipoDocumento!.codigo == tipo && x.numeroDocumento == m.numeroDocumento && x._id != idActual).AnyAsync();
-            return repetido ? "Ya existe un pasajero con ese documento." : null;
+            return _maestros.PasajeroAsync(m, idActual);
         }
 
         private async Task<string?> DependenciasAsync(Pasajero item)

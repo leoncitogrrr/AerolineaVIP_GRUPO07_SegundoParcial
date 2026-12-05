@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="MoldeMVC_Core/MoldeMVC_Core.csproj" />
+  <Project Path="Pruebas/AerolineaVIP.Pruebas.csproj" />
 </Solution>

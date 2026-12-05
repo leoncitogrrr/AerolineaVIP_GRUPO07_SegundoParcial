@@ -23,9 +23,13 @@ namespace MoldeMVC_Core.Controllers
             _destinos = destinos;
         }
 
-        // Pantalla 1: página de inicio (pública)
+        // Pantalla 1: inicio (visitante: bienvenida; con sesión: buscador)
         public async Task<IActionResult> Index()
         {
+            // El visitante solo ve la bienvenida; el buscador es para usuarios con sesión
+            if (User.Identity?.IsAuthenticated != true)
+                return View("Bienvenida");
+
             // Valores por defecto: si Mongo falla, la página igual se muestra
             ViewBag.Aeropuertos = new List<Aeropuerto>();
             ViewBag.Destinos = new List<Destino>();
@@ -50,9 +54,12 @@ namespace MoldeMVC_Core.Controllers
         }
 
         // Páginas públicas
-        public IActionResult About() => View();
+        // Con sesión iniciada estas páginas ya no se muestran
+        public IActionResult About() =>
+            User.Identity?.IsAuthenticated == true ? RedirectToAction(nameof(Index)) : View();
 
-        public IActionResult Contact() => View();
+        public IActionResult Contact() =>
+            User.Identity?.IsAuthenticated == true ? RedirectToAction(nameof(Index)) : View();
 
         // GET: /Home/VerRoles  -> roles y permisos del usuario conectado
         [Authorize]
@@ -80,20 +87,19 @@ namespace MoldeMVC_Core.Controllers
             return View();
         }
 
-        // GET: /Home/Destinos?origen=UIO  -> JSON para filtrar el destino con jQuery
+        // GET: /Home/Destinos?origen=UIO  -> lista de <option> (HTML parcial) para filtrar el destino con jQuery (sin JSON)
+        [Authorize]
         public async Task<IActionResult> Destinos(string origen)
         {
             try
             {
-                var lista = (await _destinos.DestinosDesdeAsync(origen ?? ""))
-                    .Select(d => new { codigo = d.Codigo, texto = d.Texto })
-                    .ToList();
-                return Json(lista);
+                var lista = await _destinos.DestinosDesdeAsync(origen ?? "");
+                return PartialView("_OpcionesDestino", lista);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al obtener los destinos desde {Origen}.", origen);
-                return Json(new List<object>());
+                return PartialView("_OpcionesDestino", new List<Destino>());
             }
         }
 
@@ -105,7 +111,8 @@ namespace MoldeMVC_Core.Controllers
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            ViewBag.RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier;
+            return View();
         }
     }
 }
